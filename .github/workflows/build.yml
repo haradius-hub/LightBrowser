@@ -7,6 +7,19 @@ on:
     branches: [main, development]
 
 jobs:
+  license-check:
+    name: SPDX and GPL source check
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Verify SPDX headers and GPL text
+        run: python scripts/check_spdx.py
+
   linux:
     name: Linux build / ${{ matrix.distro }}
     runs-on: ubuntu-24.04
