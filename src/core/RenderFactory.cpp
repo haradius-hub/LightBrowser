@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "RenderFactory.h"
 #include "../render/qtwebengine/QtWebEngineView.h"
 
