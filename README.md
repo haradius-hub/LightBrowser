@@ -4,9 +4,9 @@ A lightweight, modular, cross-platform desktop web browser for Linux and Windows
 
 ## Project direction
 
-LightBrowser is being developed in C++17 with Qt 6 and CMake. Version 1 targets Qt WebEngine. The UI is designed to depend on an abstract rendering interface so future backends can be evaluated independently.
+LightBrowser is being developed in C++17 with Qt 6 and CMake. Version 1 starts with Qt WebEngine, but the browser core is designed around engine-neutral interfaces. The long-term v3 goal is to let users choose among Qt WebEngine, WebKit, and Gecko wherever a maintained, secure adapter is genuinely supported on their operating system.
 
-The primary Linux targets are **Debian, Linux Mint, and Linux Mint Debian Edition (LMDE)**. Windows is also a supported development target.
+The primary Linux targets are **Debian, Linux Mint, and Linux Mint Debian Edition (LMDE)**. Windows is also a supported development target. Engine availability may differ by platform; see [the rendering architecture](docs/ARCHITECTURE.md).
 
 ## Lightweight-first design
 
@@ -22,13 +22,17 @@ The project will prioritize:
 
 Qt WebEngine is Chromium-based, as is Falkon's rendering foundation, so the application cannot assume that a smaller UI automatically means lower memory use. Process and memory measurements will guide design decisions.
 
-## Roadmap
+## Rendering engine roadmap
 
-- **Version 1:** Qt WebEngine, core browser UI, tabs, navigation, settings, Czech localization, and a clearly scoped basic ad blocker.
-- **Version 2:** evaluate WebKit, improve extension security and tab/session management.
-- **Version 3:** evaluate Gecko, themes, RSS/reader features, and profile management.
+- **Version 1:** Qt WebEngine, core browser UI, tabs, navigation, settings, Czech localization, and a clearly scoped basic ad blocker. Establish engine-neutral interfaces and capability reporting from the beginning.
+- **Version 2:** bring in a maintainable WebKit adapter where platform support and integration quality justify it; improve extension security and tab/session management.
+- **Version 3:** evaluate and, if a maintainable desktop integration is proven, add Gecko. Deliver an engine manager that lets users install and select supported engines from inside the browser.
 
-These are goals, not claims that the features are already implemented.
+The v3 goal is engine choice, not a promise that every engine will run on every OS. In particular, Gecko desktop embedding and cross-platform WebKit support require feasibility work. Do not display an engine as installable until its adapter, package, updates, security, and platform compatibility are verified.
+
+## Extensions
+
+Extensions should be easy to author using a small manifest and ordinary JavaScript, without requiring C++ or engine-specific APIs. A versioned, permission-aware browser API will keep extensions independent of the selected rendering engine. See [docs/EXTENSIONS.md](docs/EXTENSIONS.md).
 
 ## Build prerequisites
 
