@@ -18,7 +18,7 @@
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must not scan or load language-pack directories.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
-- [ ] Complete licensing and third-party notices.
+- [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.\n- [x] Define third-party license inventory and binary-release compliance gate.\n- [ ] Complete version-specific Qt/Qt WebEngine and transitive dependency audit for each OS/package.\n- [ ] Generate and publish release SBOMs, source materials, and all required notices.\n- [ ] Implement About → Legal Notices screen and package the license bundle.
 
 ## Version 2 — WebKit and advanced browser features
 
