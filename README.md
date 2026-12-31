@@ -34,7 +34,7 @@ The v3 goal is engine choice, not a promise that every engine will run on every 
 
 Functional extensions use a small manifest and ordinary JavaScript, without requiring C++ or engine-specific APIs. They use a versioned, permission-aware browser API.
 
-Language packs are intentionally kept separately under `extensions/language/<locale>/`. They are passive translation/locale resources, not JavaScript extensions, are not scanned by the extension manager, and receive no website or browser permissions. They are selected through the browser's language settings.
+Language packs are intentionally kept separately under `extensions/language/czelang/` (locale `cs-CZ`). They are passive translation/locale resources, not JavaScript extensions, are not scanned by the extension manager, and receive no website or browser permissions. They are selected through the browser's language settings.
 
 See [docs/EXTENSIONS.md](docs/EXTENSIONS.md) and [docs/LOCALIZATION.md](docs/LOCALIZATION.md).
 
