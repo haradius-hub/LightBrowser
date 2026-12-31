@@ -24,7 +24,7 @@ This keeps translation authoring compatible with Qt Linguist and avoids a custom
 A language package should follow this shape:
 
 ```text
-extensions/language/cs-CZ/
+extensions/language/czelang/
 ├── metadata.json
 ├── lightbrowser_cs_CZ.ts
 └── lightbrowser_cs_CZ.qm
@@ -53,4 +53,4 @@ Metadata is descriptive only. Reject unsupported format versions, invalid locale
 
 ## Czech package
 
-The initial package is `extensions/language/cs-CZ/` and targets `cs-CZ`. It is a resource pack, not a JavaScript extension. Keep translated strings separate from source strings so other locales can follow the same schema.
+The initial package is `extensions/language/czelang/` and targets `cs-CZ`. It is a resource pack, not a JavaScript extension. Keep translated strings separate from source strings so other locales can follow the same schema.
