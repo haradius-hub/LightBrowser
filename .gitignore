@@ -1,0 +1,10 @@
+/build/
+/cmake-build-*/
+/out/
+/bin/
+/obj/
+*.user
+*.user.*
+*.swp
+.DS_Store
+Thumbs.db
