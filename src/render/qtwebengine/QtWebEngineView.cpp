@@ -15,6 +15,11 @@ QtWebEngineView::QtWebEngineView(QObject *parent)
     });
 }
 
+QtWebEngineView::~QtWebEngineView()
+{
+    delete view_;
+}
+
 QWidget *QtWebEngineView::widget() const { return view_; }
 void QtWebEngineView::load(const QUrl &url) { view_->load(url); }
 void QtWebEngineView::goBack() { view_->back(); }
