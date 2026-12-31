@@ -1,30 +1,43 @@
 # Roadmap
 
-## Version 1 — Qt WebEngine
+## Version 1 — Qt WebEngine and architecture foundation
 
 - [x] Establish C++17 / Qt 6 / CMake project structure.
-- [x] Introduce an abstract rendering-view interface and factory.
+- [x] Introduce an initial abstract rendering-view interface and factory.
 - [x] Add an initial tabbed Qt WebEngine window.
+- [x] Document the engine-neutral architecture and the long-term engine-selection goal.
+- [x] Define the initial extension authoring and security direction.
+- [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows.
 - [ ] Add automated tests and CI.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
 - [ ] Add Czech localization.
 - [ ] Design and implement a properly scoped basic ad blocker.
-- [ ] Design extension loading and security boundaries.
+- [ ] Implement the first versioned JavaScript extension API and minimal extension manager.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
 - [ ] Complete licensing and third-party notices.
 
 ## Version 2 — WebKit and advanced browser features
 
-- [ ] Evaluate a maintainable WebKit backend for supported platforms.
-- [ ] Implement a permission-aware extension interface.
+- [ ] Evaluate a maintainable WebKit backend for supported platforms; document exact OS coverage.
+- [ ] Implement the WebKit adapter without leaking engine-specific APIs into the browser UI or extension API.
+- [ ] Implement permission-aware extensions and a usable extension manager.
 - [ ] Add session restore, tab groups, pinning, duplication, and reopen-closed-tab.
 
-## Version 3 — Gecko and user experience
+## Version 3 — Gecko and user-selectable engines
 
-- [ ] Evaluate a supported Gecko embedding approach.
+- [ ] Prove a maintainable Gecko desktop integration; GeckoView alone is not a desktop Qt widget.
+- [ ] Implement a Gecko adapter only after the feasibility, security, update, and platform review passes.
+- [ ] Add an in-app engine manager with explicit Download / Install actions for compatible engines.
+- [ ] Add signed engine catalogue metadata, package hash/signature verification, safe installation, rollback, and update checks.
+- [ ] Allow users to select the default engine and use other installed engines where supported.
+- [ ] Publish the exact engine/platform support matrix and engine-specific limitations.
 - [ ] Add themes, RSS/reader features, and profile management.
 
 Later ideas include device synchronization and broader WebExtensions compatibility. They are not commitments for the first release.
+
+## Release rule
+
+An engine is not considered supported because a menu item or factory enum exists. It must build, run, pass the browser's common conformance and security tests, have a maintained update path, and be documented for each supported OS. Do not merge an unverified engine into a stable release.
