@@ -6,15 +6,16 @@
 - [x] Introduce an initial abstract rendering-view interface and factory.
 - [x] Add an initial tabbed Qt WebEngine window.
 - [x] Document the engine-neutral architecture and the long-term engine-selection goal.
-- [x] Define the initial extension authoring and security direction.
+- [x] Define the initial functional extension authoring and security direction.
+- [x] Define the separation between passive language packs and functional extensions.
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows.
 - [ ] Add automated tests and CI.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
-- [ ] Add Czech localization.
+- [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack. Language packs are passive resources under `extensions/language/`, not JavaScript extensions.
 - [ ] Design and implement a properly scoped basic ad blocker.
-- [ ] Implement the first versioned JavaScript extension API and minimal extension manager.
+- [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must not scan or load language-pack directories.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
 - [ ] Complete licensing and third-party notices.
