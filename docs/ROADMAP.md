@@ -5,13 +5,14 @@
 - [x] Establish C++17 / Qt 6 / CMake project structure.
 - [x] Introduce an abstract rendering-view interface and factory.
 - [x] Add an initial tabbed Qt WebEngine window.
-- [ ] Verify clean builds on Linux and Windows.
+- [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows.
 - [ ] Add automated tests and CI.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
 - [ ] Add Czech localization.
 - [ ] Design and implement a properly scoped basic ad blocker.
 - [ ] Design extension loading and security boundaries.
+- [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
 - [ ] Complete licensing and third-party notices.
 
