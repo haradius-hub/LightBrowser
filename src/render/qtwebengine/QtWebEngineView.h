@@ -9,6 +9,7 @@ class QtWebEngineView final : public AbstractWebView
 
 public:
     explicit QtWebEngineView(QObject *parent = nullptr);
+    ~QtWebEngineView() override;
 
     QWidget *widget() const override;
     void load(const QUrl &url) override;
