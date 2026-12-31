@@ -30,9 +30,13 @@ Qt WebEngine is Chromium-based, as is Falkon's rendering foundation, so the appl
 
 The v3 goal is engine choice, not a promise that every engine will run on every OS. In particular, Gecko desktop embedding and cross-platform WebKit support require feasibility work. Do not display an engine as installable until its adapter, package, updates, security, and platform compatibility are verified.
 
-## Extensions
+## Add-ons and languages
 
-Extensions should be easy to author using a small manifest and ordinary JavaScript, without requiring C++ or engine-specific APIs. A versioned, permission-aware browser API will keep extensions independent of the selected rendering engine. See [docs/EXTENSIONS.md](docs/EXTENSIONS.md).
+Functional extensions use a small manifest and ordinary JavaScript, without requiring C++ or engine-specific APIs. They use a versioned, permission-aware browser API.
+
+Language packs are intentionally kept separately under `extensions/language/<locale>/`. They are passive translation/locale resources, not JavaScript extensions, are not scanned by the extension manager, and receive no website or browser permissions. They are selected through the browser's language settings.
+
+See [docs/EXTENSIONS.md](docs/EXTENSIONS.md) and [docs/LOCALIZATION.md](docs/LOCALIZATION.md).
 
 ## Build prerequisites
 
