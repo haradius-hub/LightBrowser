@@ -49,9 +49,16 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-## Current status
+## Current development status
 
-Initial repository setup. The first milestone is a small, buildable Qt WebEngine browser with a backend abstraction. Features will be added in verified increments; roadmap entries do not imply implementation or test completion.
+- **Project version:** `0.1.0` (from `project(LightBrowser VERSION 0.1.0)` in `CMakeLists.txt`).
+- **Stage:** early Qt WebEngine prototype; this is not a stable release.
+- **Implemented foundation:** C++17/Qt 6/CMake structure, abstract web-view interface, render factory, initial tabbed Qt WebEngine window, and navigation controls.
+- **CI:** GitHub Actions build matrix for Debian Trixie, Linux Mint 22.3, LMDE 7, and Windows; an SPDX/GPL source check is also part of CI. A green result must be confirmed for the exact commit before calling that revision verified.
+- **Not yet implemented:** Czech runtime localization, persistent settings, a functional extension API/manager, ad blocking, robust session restore, and the engine manager.
+- **Release restriction:** no binary redistribution until the exact third-party licensing audit and all source/notice obligations are complete.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for milestones and their current completion state. Roadmap entries do not imply implementation or test completion.
 
 ## Licensing
 
