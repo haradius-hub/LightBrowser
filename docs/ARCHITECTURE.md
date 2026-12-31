@@ -7,17 +7,19 @@ The final LightBrowser v3 goal is to let the user choose a rendering engine:
 - WebKit
 - Gecko (Firefox engine)
 
-This choice must not require a different browser UI or a different extension package. It is a product goal and an architectural constraint from the beginning, not a promise that every engine will be available on every operating system. Each engine must pass a platform, security-update, licensing, and maintenance review before being offered as installable.
+This choice must not require a different browser UI or a different functional extension package. It is a product goal and an architectural constraint from the beginning, not a promise that every engine will be available on every operating system. Each engine must pass a platform, security-update, licensing, and maintenance review before being offered as installable.
 
 ## Separation of responsibilities
 
 The application is split into three layers:
 
-1. **Browser core and UI** — tabs, address bar, navigation commands, downloads, permissions, profiles, settings, session restore, and extension management. This layer must not include engine-specific headers or call engine APIs directly.
-2. **Stable browser-facing interfaces** — interfaces for a web view, engine provider, profile/session data, permissions, downloads, and extension host capabilities. Engine-specific features are exposed through capability checks; the common UI must never assume that every engine supports every feature.
+1. **Browser core and UI** — tabs, address bar, navigation commands, downloads, permissions, profiles, settings, session restore, localization, and functional extension management. This layer must not include engine-specific headers or call engine APIs directly.
+2. **Stable browser-facing interfaces** — interfaces for a web view, engine provider, profile/session data, permissions, downloads, and functional extension host capabilities. Engine-specific features are exposed through capability checks; the common UI must never assume that every engine supports every feature.
 3. **Engine adapters** — one adapter per engine. An adapter translates the common interfaces into the engine's native API and reports its engine name, version, supported features, platform constraints, and security/update status.
 
 The existing `AbstractWebView` and `RenderFactory` are an initial seam, not yet the complete v3 contract. Extend them deliberately before adding engine-specific functionality to the UI. Keep engine-specific source and dependencies in separate directories and CMake targets.
+
+Localization is a separate browser-core subsystem. Language packs live under `extensions/language/<locale>/` for packaging/discovery purposes, but are passive data resources: they are not loaded by the JavaScript extension host and do not receive extension permissions. Functional extensions live in the other feature directories under `extensions/`. See [LOCALIZATION.md](LOCALIZATION.md) and [EXTENSIONS.md](EXTENSIONS.md).
 
 ## Engine availability and installation
 
@@ -57,6 +59,6 @@ Engine-specific functionality must be exposed as optional capabilities with grac
 
 ## Extension compatibility
 
-Extensions must use the browser's own versioned, engine-neutral API. They must not call QtWebEngine, WebKit, or Gecko APIs directly. The extension host translates supported operations to each engine adapter. An extension that needs an unsupported capability is disabled for that engine with a clear explanation, rather than silently behaving differently.
+Functional extensions must use the browser's own versioned, engine-neutral API. They must not call QtWebEngine, WebKit, or Gecko APIs directly. The extension host translates supported operations to each engine adapter. An extension that needs an unsupported capability is disabled for that engine with a clear explanation, rather than silently behaving differently.
 
 See [EXTENSIONS.md](EXTENSIONS.md) for the authoring and security model.
