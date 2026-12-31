@@ -1,8 +1,17 @@
 # Extensions: authoring and security
 
+## Two separate add-on categories
+
+LightBrowser keeps language resources in the same top-level add-on area for discoverability, but deliberately separates them from functional extensions:
+
+- `extensions/language/<locale>/` — translation catalogues and locale metadata. These are passive resource packs loaded by the browser's localization subsystem. They are **not** JavaScript extensions, do not use the extension manifest, and receive no browser or website permissions.
+- `extensions/<feature>/` — functional extensions/modules such as AdBlock. These may use the versioned extension API, but only with explicit, narrowly scoped permissions.
+
+The extension manager must not scan `extensions/language/` as an ordinary extension directory. Language packs are selected and managed through the browser's language settings. See [LOCALIZATION.md](LOCALIZATION.md).
+
 ## Goal
 
-Extensions should be straightforward for ordinary developers to write, inspect, package, and share. The same extension package should work with every LightBrowser engine that supports the APIs it requests.
+Functional extensions should be straightforward for ordinary developers to write, inspect, package, and share. The same extension package should work with every LightBrowser engine that supports the APIs it requests.
 
 ## Initial authoring format
 
@@ -48,7 +57,7 @@ The names above describe the intended API shape, not an already implemented API.
 
 ## Security model
 
-- Extensions are disabled by default until the user installs/enables them.
+- Functional extensions are disabled by default until the user installs/enables them.
 - Show requested permissions in plain language before first use and whenever they expand.
 - Use least privilege: no broad host access unless explicitly requested.
 - Content scripts run in an isolated world where the engine supports it. Do not expose privileged browser objects to page JavaScript or inject extension code into the page's main world by default.
