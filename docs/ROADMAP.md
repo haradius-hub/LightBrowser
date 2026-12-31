@@ -8,9 +8,13 @@
 - [x] Document the engine-neutral architecture and the long-term engine-selection goal.
 - [x] Define the initial functional extension authoring and security direction.
 - [x] Define the separation between passive language packs and functional extensions.
+- [x] Add GitHub Actions CI for Debian, Linux Mint, LMDE, and Windows build targets.
+- [x] Add an automated SPDX/GPL source-header check to CI.
+- [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.
+- [x] Define third-party license inventory and binary-release compliance gate.
+- [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
+- [ ] Add automated application/unit tests.
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
-- [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows.
-- [ ] Add automated tests and CI.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
 - [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack. Language packs are passive resources under `extensions/language/`, not JavaScript extensions.
@@ -18,7 +22,9 @@
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must not scan or load language-pack directories.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
-- [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.\n- [x] Define third-party license inventory and binary-release compliance gate.\n- [ ] Complete version-specific Qt/Qt WebEngine and transitive dependency audit for each OS/package.\n- [ ] Generate and publish release SBOMs, source materials, and all required notices.\n- [ ] Implement About → Legal Notices screen and package the license bundle.
+- [ ] Complete version-specific Qt/Qt WebEngine and transitive dependency audit for each OS/package.
+- [ ] Generate and publish release SBOMs, source materials, and all required notices.
+- [ ] Implement About → Legal Notices screen and package the license bundle.
 
 ## Version 2 — WebKit and advanced browser features
 
@@ -42,3 +48,5 @@ Later ideas include device synchronization and broader WebExtensions compatibili
 ## Release rule
 
 An engine is not considered supported because a menu item or factory enum exists. It must build, run, pass the browser's common conformance and security tests, have a maintained update path, and be documented for each supported OS. Do not merge an unverified engine into a stable release.
+
+A binary release is blocked until the exact third-party inventory, source materials, license notices, and platform-specific obligations have been reviewed and completed.
