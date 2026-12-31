@@ -7,21 +7,41 @@ Language packs live under `extensions/language/` deliberately. They are distribu
 The directory layout separates two different kinds of add-ons:
 
 - `extensions/language/<locale>/` contains translations and locale resources for the LightBrowser interface.
-- `extensions/<feature>/` contains functional extensions or modules, such as the optional ad blocker, which may request narrowly scoped browser capabilities.
+- `extensions/<feature>/` contains functional extensions/modules, such as the optional ad blocker, which may request narrowly scoped browser capabilities.
 
 A language pack must not need host permissions, page access, content scripts, background scripts, notifications, or the JavaScript extension API. It is data consumed by the browser's localization subsystem.
 
-## Language-pack contents
+## Translation format
 
-A locale package should contain, at minimum:
+Use Qt's established translation tooling rather than inventing an executable extension format:
 
-- locale identifier using a documented format (for example `cs-CZ`);
-- human-readable language name and native name;
-- translation catalogue for UI message identifiers;
-- optional locale metadata such as date, time, number, and text-direction conventions;
-- package format/schema version.
+- `.ts` files are editable translation sources maintained by translators.
+- `.qm` files are compiled translation catalogues loaded at runtime through Qt's `QTranslator`.
+- `metadata.json` contains only package metadata (locale, display names, and package format version). It is not an extension manifest and must not contain scripts or permissions.
 
-The exact file format is an implementation decision to be fixed before the first loader is written. Do not invent a second executable extension manifest for language packs.
+This keeps translation authoring compatible with Qt Linguist and avoids a custom parser or runtime. The localization subsystem should load only validated catalogue resources from this directory.
+
+A language package should follow this shape:
+
+```text
+extensions/language/cs-CZ/
+├── metadata.json
+├── lightbrowser_cs_CZ.ts
+└── lightbrowser_cs_CZ.qm
+```
+
+The `.ts` source belongs in the source repository; the compiled `.qm` is generated from it during the build/release process. Do not commit generated files unless the project later chooses to distribute language packs independently from application releases.
+
+## Metadata fields
+
+The initial metadata format should contain:
+- `format_version` — integer identifying the language-pack metadata schema;
+- `locale` — locale identifier such as `cs-CZ`;
+- `name` — language name in English;
+- `native_name` — language name in its own language;
+- `catalogue` — relative path to the compiled `.qm` file.
+
+Metadata is descriptive only. Reject unsupported format versions, invalid locale identifiers, absolute paths, and paths that escape the package directory.
 
 ## Loading and fallback
 
@@ -33,4 +53,4 @@ The exact file format is an implementation decision to be fixed before the first
 
 ## Czech package
 
-The initial package is `extensions/language/czelang/` and targets `cs-CZ`. It is a resource pack, not a JavaScript extension. Keep translated strings separate from source strings so other locales can follow the same schema.
+The initial package is `extensions/language/cs-CZ/` and targets `cs-CZ`. It is a resource pack, not a JavaScript extension. Keep translated strings separate from source strings so other locales can follow the same schema.
