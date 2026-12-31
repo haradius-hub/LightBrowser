@@ -55,4 +55,4 @@ Initial repository setup. The first milestone is a small, buildable Qt WebEngine
 
 ## Licensing
 
-Original LightBrowser code is intended for GPL-3.0-or-later. Qt and third-party components retain their own licenses. See docs/LICENSING.md and verify the exact obligations for the Qt distribution and dependencies before redistribution.
+Original LightBrowser code is intended for GPL-3.0-or-later. Qt and third-party components retain their own licenses. See [docs/LICENSING.md](docs/LICENSING.md) and [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md). Binary redistribution is blocked until the exact Qt/engine/dependency audit and all corresponding-source and notice obligations are complete.
