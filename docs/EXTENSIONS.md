@@ -131,6 +131,21 @@ The package list exposes an explicit enabled/disabled switch for every package. 
 
 The manager layer now implements these state rules in memory. Persisting the selected states across restarts, connecting them to a visible add-on manager UI, and applying language/theme changes at runtime are follow-up tasks. State changes are type-aware and do not imply that a package has passed trust or permission checks.
 
+## Planned AI assistant extension
+
+An optional **Light AI** assistant is planned as an active extension, not a mandatory browser-core feature. It will use the same versioned, engine-neutral extension API as other active extensions and will be independently switchable.
+
+Security and privacy requirements:
+
+- No page content, browsing history, passwords, form values, or cookies are sent to an AI provider by default.
+- Reading the current page or selected text requires an explicit user action and a clear per-request preview/confirmation.
+- Provider access is opt-in. Local/on-device providers should be supported where practical; remote providers require an explicitly configured endpoint and credentials stored in the operating system's secure credential store, never in the extension manifest or plain-text settings.
+- The extension receives only narrow capabilities it needs. It cannot bypass origin isolation, TLS validation, permission prompts, or browser security controls.
+- AI output is untrusted content: it cannot directly execute scripts, submit forms, install packages, or change browser settings without a separate user-confirmed action.
+- Disabling the extension stops its activity and prevents further requests; it does not uninstall the package or erase user configuration unless the user asks.
+
+The AI extension is a roadmap item, not an implemented feature or a promise that a particular provider/model is already supported.
+
 ## Active extension security
 
 - Use least privilege and explain permissions in plain language.
