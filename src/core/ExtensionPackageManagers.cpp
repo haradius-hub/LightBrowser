@@ -21,10 +21,34 @@ bool ExtensionPackageManager::addPackage(const ExtensionPackageInfo &package,
         return false;
     }
 
-    m_packages.append(ManagedExtensionPackage{package, initialEnabledState()});
+    m_packages.append(ManagedExtensionPackage{package, false, false});
     if (error)
         error->clear();
     return true;
+}
+
+bool ExtensionPackageManager::setEnabled(const QString &id, bool enabled,
+                                         QString *error)
+{
+    for (ManagedExtensionPackage &entry : m_packages) {
+        if (entry.package.id != id)
+            continue;
+
+        if (enabled && exclusiveSelection()) {
+            for (ManagedExtensionPackage &other : m_packages)
+                other.enabled = false;
+        }
+        entry.enabled = enabled;
+        if (!enabled)
+            entry.executionEnabled = false;
+        if (error)
+            error->clear();
+        return true;
+    }
+
+    if (error)
+        *error = QStringLiteral("Unknown package id: %1").arg(id);
+    return false;
 }
 
 bool ExtensionPackageManager::contains(const QString &id) const
