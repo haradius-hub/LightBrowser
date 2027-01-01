@@ -328,8 +328,13 @@ void MainWindow::retranslateUi()
         languageMenu_->setTitle(tr("Language"));
     if (privacyMenu_)
         privacyMenu_->setTitle(tr("Privacy"));
-    if (adBlockAction_)
+    if (adBlockAction_) {
         adBlockAction_->setText(tr("Block ads"));
+        adBlockAction_->setToolTip(
+            adBlockInterceptor_ && adBlockInterceptor_->isEnabled()
+                ? tr("Ad blocking is enabled.")
+                : tr("Enable an AdBlock data package to use this feature."));
+    }
     if (englishAction_) {
         englishAction_->setText(tr("English"));
         const QSettings settings;
@@ -369,6 +374,9 @@ bool MainWindow::refreshAdBlockRules()
     const auto &packages = extensionService_->registry().passivePackages().packages();
     for (const ManagedExtensionPackage &entry : packages) {
         if (!entry.enabled)
+            continue;
+        if (entry.package.id != QStringLiteral("adblock")
+            && !entry.package.id.startsWith(QStringLiteral("adblock-")))
             continue;
         QJsonObject manifest;
         QString validationError;
