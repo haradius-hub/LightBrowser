@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "ExtensionManagerDialog.h"
 
 #include "../core/RenderFactory.h"
 
@@ -10,6 +11,8 @@
 #include <QAction>
 #include <QKeySequence>
 #include <QLineEdit>
+#include <QMenu>
+#include <QMessageBox>
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QToolBar>
@@ -50,6 +53,18 @@ MainWindow::MainWindow(QWidget *parent)
     // Reordering is deliberately disabled until tab and page ordering are
     // synchronized by a dedicated tab model.
     tabs_->setMovable(false);
+
+    auto *extensionsMenu = menuBar()->addMenu(tr("Extensions"));
+    auto *manageExtensionsAction = extensionsMenu->addAction(tr("Manage extensions..."));
+    connect(manageExtensionsAction, &QAction::triggered, this, [this] {
+        if (!extensionService_) {
+            QMessageBox::warning(this, tr("Extension manager"),
+                                 tr("Extension storage is not available."));
+            return;
+        }
+        ExtensionManagerDialog dialog(*extensionService_, this);
+        dialog.exec();
+    });
 
     auto *toolbar = addToolBar("Navigation");
     toolbar->setMovable(false);
