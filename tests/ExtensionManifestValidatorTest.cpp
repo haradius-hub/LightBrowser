@@ -914,7 +914,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
-        QVERIFY(writeFile(path, "||ads.example^\\n"));
+        QVERIFY(writeFile(path, "||ads.example^\n"));
 
         AdBlockRequestInterceptor interceptor;
         QString error;
