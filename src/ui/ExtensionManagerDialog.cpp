@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ExtensionManagerDialog.h"
+
+#include "../core/ExtensionManagerService.h"
+
+#include <QHeaderView>
+#include <QLabel>
+#include <QMessageBox>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
+namespace
+{
+constexpr int CategoryRole = Qt::UserRole;
+constexpr int PackageIdRole = Qt::UserRole + 1;
+}
+
+ExtensionManagerDialog::ExtensionManagerDialog(ExtensionManagerService &service,
+                                               QWidget *parent)
+    : QDialog(parent), service_(service), packages_(new QTreeWidget(this))
+{
+    setWindowTitle(tr("Extension manager"));
+    resize(680, 480);
+
+    auto *layout = new QVBoxLayout(this);
+    auto *notice = new QLabel(
+        tr("Package activation is separate from code execution. Active extension "
+           "JavaScript is currently disabled by the browser."), this);
+    notice->setWordWrap(true);
+    layout->addWidget(notice);
+
+    packages_->setColumnCount(2);
+    packages_->setHeaderLabels({tr("Package"), tr("Version")});
+    packages_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    packages_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    packages_->setRootIsDecorated(true);
+    layout->addWidget(packages_);
+
+    connect(packages_, &QTreeWidget::itemChanged,
+            this, &ExtensionManagerDialog::handleItemChanged);
+    rebuildPackageList();
+}
+
+void ExtensionManagerDialog::rebuildPackageList()
+{
+    rebuilding_ = true;
+    packages_->clear();
+
+    const auto addCategory = [this](const QString &category,
+                                    const QString &label,
+                                    const auto &manager) {
+        auto *root = new QTreeWidgetItem(packages_);
+        root->setText(0, label);
+        root->setFlags(Qt::ItemIsEnabled);
+        for (const ManagedExtensionPackage &entry : manager.packages()) {
+            auto *item = new QTreeWidgetItem(root);
+            item->setText(0, entry.package.name);
+            item->setText(1, entry.package.version);
+            item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable
+                           | Qt::ItemIsUserCheckable);
+            item->setCheckState(0, entry.enabled ? Qt::Checked : Qt::Unchecked);
+            item->setData(0, CategoryRole, category);
+            item->setData(0, PackageIdRole, entry.package.id);
+            if (category == QStringLiteral("active")) {
+                item->setToolTip(0, tr("Activation is recorded, but code execution is disabled."));
+            }
+        }
+        root->setExpanded(true);
+    };
+
+    const ExtensionManagerRegistry &registry = service_.registry();
+    addCategory(QStringLiteral("language"), tr("Language packs"), registry.languages());
+    addCategory(QStringLiteral("passive"), tr("Data packages"), registry.passivePackages());
+    addCategory(QStringLiteral("active"), tr("Active extensions"), registry.activeExtensions());
+    addCategory(QStringLiteral("theme"), tr("Themes"), registry.themes());
+    rebuilding_ = false;
+}
+
+void ExtensionManagerDialog::handleItemChanged(QTreeWidgetItem *item, int column)
+{
+    if (rebuilding_ || column != 0 || !item
+        || !item->data(0, PackageIdRole).isValid())
+        return;
+
+    const QString category = item->data(0, CategoryRole).toString();
+    const QString id = item->data(0, PackageIdRole).toString();
+    const bool enabled = item->checkState(0) == Qt::Checked;
+    QString error;
+    if (!service_.setEnabled(category, id, enabled, &error))
+        QMessageBox::warning(this, tr("Extension manager"), error);
+    rebuildPackageList();
+}
