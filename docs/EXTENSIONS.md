@@ -129,7 +129,7 @@ The package list exposes an explicit enabled/disabled switch for every package. 
 - **Languages:** exclusive selection; enabling a language pack automatically disables the previous one. Disabling it returns to the application default language.
 - **Passive packages:** data-only packages. Their enabled state controls whether a consumer may use their data; they never execute code.
 
-The manager layer implements these state rules and can persist/restore user selections through `QSettings`. Restoring a saved active-extension preference still does not execute JavaScript: permission approval and a sandboxed runtime remain separate prerequisites. Connecting the state to a visible add-on manager UI and applying language/theme changes at runtime are follow-up tasks. State changes are type-aware and do not imply that a package has passed trust or permission checks.
+The manager layer implements these state rules and can persist/restore user selections through `QSettings`. `ExtensionManagerService` now owns the application-level lifecycle: it creates the per-user extension directory when absent, discovers and validates packages at startup, dispatches them to the category managers, restores selections from the application settings file, and persists subsequent changes. The current application uses Qt's `AppDataLocation/extensions` for packages and `AppConfigLocation/settings.ini` for selections. Restoring a saved active-extension preference still does not execute JavaScript: permission approval and a sandboxed runtime remain separate prerequisites. Connecting the state to a visible add-on manager UI and applying language/theme changes at runtime are follow-up tasks. State changes are type-aware and do not imply that a package has passed trust or permission checks.
 
 ## Planned AI assistant extension
 
@@ -162,7 +162,7 @@ The extension host talks to the browser core, never directly to renderer-specifi
 
 ## Current implementation status
 
-`ExtensionManifestValidator`, the non-executing `ExtensionLoader`, and the four category-specific package managers are implemented in `src/core/`. The loader discovers and validates packages; it passes the exact manifest object produced by validation to the metadata-dispatch stage rather than reopening the file. `ExtensionManagerRegistry` dispatches their metadata to the matching manager. Active extensions remain disabled and no JavaScript is executed. Installation, signature verification, permission approval, sandboxed execution and runtime lifecycle management are not implemented. This is still an initial package-management layer, not a production-ready trust boundary.
+`ExtensionManifestValidator`, the non-executing `ExtensionLoader`, the four category-specific package managers, and `ExtensionManagerService` are implemented in `src/core/`. The service is connected to application startup and uses per-user data/configuration paths. Active extensions remain non-executable even when the user has enabled their package switch. The visible manager UI, installation workflow, signature verification, permission approval, sandboxed execution and runtime lifecycle management are not implemented. This is still an initial package-management layer, not a production-ready trust boundary.
 
 ## AdBlock network integration
 
