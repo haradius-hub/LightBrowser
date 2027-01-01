@@ -4,10 +4,8 @@
 #include "ExtensionManifestValidator.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
 
@@ -49,27 +47,13 @@ ExtensionDiscoveryResult ExtensionLoader::discoverPackages(const QString &extens
             }
 
             QString validationError;
+            QJsonObject manifest;
             if (!ExtensionManifestValidator::validatePackage(
-                    entry.filePath(), category, &validationError)) {
+                    entry.filePath(), category, &validationError, &manifest)) {
                 result.errors.append(QStringLiteral("%1: %2")
                                      .arg(entry.filePath(), validationError));
                 continue;
             }
-
-            QFile manifestFile(QDir(entry.filePath()).filePath(QStringLiteral("manifest.json")));
-            if (!manifestFile.open(QIODevice::ReadOnly)) {
-                result.errors.append(QStringLiteral("%1: cannot reopen validated manifest")
-                                     .arg(entry.filePath()));
-                continue;
-            }
-            const QJsonDocument document = QJsonDocument::fromJson(manifestFile.readAll());
-            if (!document.isObject()) {
-                result.errors.append(QStringLiteral("%1: manifest changed or became unreadable")
-                                     .arg(entry.filePath()));
-                continue;
-            }
-
-            const QJsonObject manifest = document.object();
             ExtensionPackageInfo package;
             package.id = manifest.value(QStringLiteral("id")).toString();
             package.name = manifest.value(QStringLiteral("name")).toString();
