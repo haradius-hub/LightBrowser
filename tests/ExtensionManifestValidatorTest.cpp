@@ -907,6 +907,29 @@ private slots:
         QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/"))));
     }
 
+
+    void validatesPassiveAdBlockPackageAndLoadsItsData()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        const QString filtersPath =
+            QDir(package.path()).filePath(QStringLiteral("filters.txt"));
+        QVERIFY(writeFile(filtersPath,
+                          "! LightBrowser sample rules\\n||ads.example^\\n"));
+        QJsonObject manifest = baseManifest(QStringLiteral("passive"));
+        manifest.insert(QStringLiteral("id"), QStringLiteral("adblock-basic"));
+        manifest.insert(QStringLiteral("resources"),
+                        QJsonArray{QStringLiteral("filters.txt")});
+        QVERIFY(writeManifest(package.path(), manifest));
+
+        QString error;
+        QVERIFY2(ExtensionManifestValidator::validatePackage(
+                     package.path(), QStringLiteral("passive"), &error), qPrintable(error));
+        AdBlockFilterList filters;
+        QVERIFY2(filters.load(filtersPath, &error), qPrintable(error));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/script.js"))));
+    }
+
     void rejectsOversizedManifest()
     {
         QTemporaryDir package;
