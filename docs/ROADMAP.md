@@ -7,8 +7,8 @@
 - [x] Add an initial tabbed Qt WebEngine window.
 - [x] Document the engine-neutral architecture and the long-term engine-selection goal.
 - [x] Define four separate add-on categories: language, passive, active, and theme.
-- [x] Define a common typed `manifest.json` format with category-specific fields.
-- [x] Add a first manifest for the Czech language pack.
+- [x] Define the common typed `manifest.json` format for passive-data, active-extension, and theme packages; language packs use their separate passive `metadata.json` schema.
+- [x] Add Czech language-pack metadata and document the Qt `.ts` / `.qm` catalogue format.
 - [x] Document ExtensionLoader validation/dispatch responsibilities and package security boundaries.
 - [x] Define the separation between passive language packs, data-only packages, active JavaScript extensions, and declarative themes.
 - [x] Add GitHub Actions CI for Debian, Linux Mint, LMDE, and Windows build targets.
@@ -24,7 +24,7 @@
 - [ ] Implement robust tab lifecycle and session handling.
 - [x] Add QSettings persistence at the package-manager layer.
 - [x] Wire persisted package state into application startup and the initial visible add-on manager UI; activation changes are saved immediately.
-- [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack under `extensions/language/`.
+- [x] Discover and validate passive language-pack metadata, locale identifiers, and in-package `.qm` catalogue paths.\n- [ ] Implement runtime translation loading/switching and generate the Czech (`cs-CZ`) `.qm` catalogue.
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
