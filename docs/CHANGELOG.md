@@ -33,3 +33,5 @@ Notable user-facing changes are recorded here. Entries describe committed change
 - Added a Language menu with immediate English/Czech switching through `QTranslator`; the selected language persists in `QSettings` and falls back to English if the embedded Czech catalogue is unavailable.
 
 - Added runtime selection of enabled third-party language packs; catalogues are loaded through owned `QTranslator` instances and the selected package is persisted. Disabling/removing the selected pack falls back to English.
+
+- Added the first data-only ad-block filter parser. It accepts a deliberately limited hosts-file subset and exact-domain `||domain^` rules, rejects unsupported syntax and unsafe destinations, enforces input bounds, and supports subdomain matching. Request interception and UI integration remain pending.
