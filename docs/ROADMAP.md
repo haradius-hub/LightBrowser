@@ -24,14 +24,16 @@
 - [ ] Implement robust tab lifecycle and session handling.
 - [x] Add QSettings persistence at the package-manager layer.
 - [x] Wire persisted package state into application startup and the initial visible add-on manager UI; activation changes are saved immediately.
-- [x] Discover and validate passive language-pack metadata, locale identifiers, and in-package `.qm` catalogue paths.\n- [ ] Implement runtime translation loading/switching and generate the Czech (`cs-CZ`) `.qm` catalogue.
+- [x] Discover and validate passive language-pack metadata, locale identifiers, and in-package `.qm` catalogue paths.
+- [ ] Implement runtime translation loading/switching and generate the Czech (`cs-CZ`) `.qm` catalogue.
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
 - [x] Add type-aware package activation state: multiple active extensions, one selected theme, one selected language, all disabled on discovery.
 - [x] Persist activation choices through QSettings.
 - [x] Expose per-package activation switches in the add-on manager UI, including exclusive language/theme selection.
-- [x] Add an initial local package-folder installer with bounded staging, re-validation, and atomic placement.
+- [x] Add an initial local package-folder installer for common-manifest packages with bounded staging, re-validation, and atomic placement.
+- [ ] Extend the package-folder installer to import language packs using their separate `metadata.json` schema.
 - [x] Add safe local package removal for disabled packages, including path containment checks and activation-state cleanup.
 - [ ] Add signed package catalogue, online discovery, verified updates, and rollback.
 - [ ] Apply selected language/theme changes to the running browser UI.
