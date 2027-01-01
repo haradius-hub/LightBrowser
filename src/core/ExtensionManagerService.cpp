@@ -5,6 +5,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QPair>
 #include <QSettings>
 
 #include <utility>
