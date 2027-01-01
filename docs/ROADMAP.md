@@ -16,6 +16,7 @@
 - [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.
 - [x] Define third-party license inventory and binary-release compliance gate.
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
+- [ ] Deliver a first hands-on preview in the 0.2.x development series: Qt WebEngine, address bar, navigation, basic tabs, and reproducible packages for supported test platforms.
 - [ ] Complete and verify automated application/unit tests (initial Qt Test/CTest cases for the manifest validator have been added; CI execution is still pending).
 - [ ] Implement ExtensionLoader and complete strict per-type manifest validation (the first C++ validator exists; duplicate-key/UTF-8 hardening and broader schema coverage remain).
 - [x] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch (initial in-memory package registry).
@@ -27,7 +28,8 @@
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
 - [x] Add type-aware package activation state: multiple active extensions, one selected theme, one selected language, all disabled on discovery.
-- [ ] Persist activation choices, expose per-package switches in the add-on manager UI, and apply language/theme selection at runtime.
+- [x] Persist activation choices through QSettings.
+- [ ] Expose per-package switches in the add-on manager UI and apply language/theme selection at runtime.
 - [ ] Design and implement the optional Light AI assistant as a separately switchable active extension with explicit page-context consent and local/remote provider support.
 - [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
@@ -49,7 +51,7 @@
 
 - [ ] Prove a maintainable Gecko desktop integration; GeckoView alone is not a desktop Qt widget.
 - [ ] Implement a Gecko adapter only after the feasibility, security, update, and platform review passes.
-- [ ] Add an in-app engine manager with explicit Download / Install actions for compatible engines.
+- [ ] Add an in-app engine manager with explicit Download / Install actions and user-configurable automatic download for a selected compatible engine.
 - [ ] Add signed engine catalogue metadata, package hash/signature verification, safe installation, rollback, and update checks.
 - [ ] Allow users to select the default engine and use other installed engines where supported.
 - [ ] Publish the exact engine/platform support matrix and engine-specific limitations.
