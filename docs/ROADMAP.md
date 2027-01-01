@@ -6,8 +6,10 @@
 - [x] Introduce an initial abstract rendering-view interface and factory.
 - [x] Add an initial tabbed Qt WebEngine window.
 - [x] Document the engine-neutral architecture and the long-term engine-selection goal.
-- [x] Define the initial functional extension authoring and security direction.
 - [x] Define four separate add-on categories: language, passive, active, and theme.
+- [x] Define a common typed `manifest.json` format with category-specific fields.
+- [x] Add a first manifest for the Czech language pack.
+- [x] Document ExtensionLoader validation/dispatch responsibilities and package security boundaries.
 - [x] Define the separation between passive language packs, data-only packages, active JavaScript extensions, and declarative themes.
 - [x] Add GitHub Actions CI for Debian, Linux Mint, LMDE, and Windows build targets.
 - [x] Add an automated SPDX/GPL source-header check to CI.
@@ -15,6 +17,8 @@
 - [x] Define third-party license inventory and binary-release compliance gate.
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
 - [ ] Add automated application/unit tests.
+- [ ] Implement ExtensionLoader and strict per-type manifest validation.
+- [ ] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch.
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
@@ -35,6 +39,8 @@
 - [ ] Implement the WebKit adapter without leaking engine-specific APIs into the browser UI or extension API.
 - [ ] Implement permission-aware extensions and a usable extension manager.
 - [ ] Add session restore, tab groups, pinning, duplication, and reopen-closed-tab.
+- [ ] Design and implement Light Password only after threat modelling and cryptographic review; support local-only vault operation first.
+- [ ] Add optional Vaultwarden/Bitwarden-compatible synchronization only after protocol, authentication, encryption, and conflict-resolution interoperability tests.
 
 ## Version 3 — Gecko and user-selectable engines
 
