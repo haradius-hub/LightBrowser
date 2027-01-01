@@ -5,8 +5,11 @@
 #include "../core/RenderFactory.h"
 
 #include <QDebug>
+#include <QActionGroup>
+#include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
+#include <QSettings>
 
 #include <QAction>
 #include <QKeySequence>
@@ -29,6 +32,12 @@ MainWindow::MainWindow(QWidget *parent)
       backButton_(new QToolButton(this)),
       forwardButton_(new QToolButton(this))
 {
+    QSettings settings;
+    if (settings.value(QStringLiteral("ui/language"), QStringLiteral("en")).toString()
+            == QStringLiteral("cs-CZ")
+        && translator_.load(QStringLiteral(":/i18n/lightbrowser_cs_CZ.qm"))) {
+        QCoreApplication::installTranslator(&translator_);
+    }
     setWindowTitle("LightBrowser");
     resize(1200, 800);
 
@@ -55,9 +64,9 @@ MainWindow::MainWindow(QWidget *parent)
     // synchronized by a dedicated tab model.
     tabs_->setMovable(false);
 
-    auto *extensionsMenu = menuBar()->addMenu(tr("Extensions"));
-    auto *manageExtensionsAction = extensionsMenu->addAction(tr("Manage extensions..."));
-    connect(manageExtensionsAction, &QAction::triggered, this, [this] {
+    extensionsMenu_ = menuBar()->addMenu(QString());
+    manageExtensionsAction_ = extensionsMenu_->addAction(QString());
+    connect(manageExtensionsAction_, &QAction::triggered, this, [this] {
         if (!extensionService_) {
             QMessageBox::warning(this, tr("Extension manager"),
                                  tr("Extension storage is not available."));
@@ -67,16 +76,11 @@ MainWindow::MainWindow(QWidget *parent)
         dialog.exec();
     });
 
-    auto *toolbar = addToolBar("Navigation");
-    toolbar->setMovable(false);
-    backButton_->setText("Back");
-    forwardButton_->setText("Forward");
-    auto *reloadButton = new QToolButton(toolbar);
-    reloadButton->setText("Reload");
-    toolbar->addWidget(backButton_);
-    toolbar->addWidget(forwardButton_);
-    toolbar->addWidget(reloadButton);
-    toolbar->addWidget(address_);
+    navigationToolbar_ = addToolBar(QString());
+    navigationToolbar_->setMovable(false);
+    navigationToolbar_->addWidget(backButton_);
+    navigationToolbar_->addWidget(forwardButton_);
+    navigationToolbar_->addWidget(address_);
 
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
@@ -103,22 +107,93 @@ MainWindow::MainWindow(QWidget *parent)
         const int index = currentIndex();
         if (index >= 0) views_[static_cast<size_t>(index)]->goForward();
     });
-    connect(reloadButton, &QToolButton::clicked, this, [this] {
+    reloadAction_ = new QAction(this);
+    connect(reloadAction_, &QAction::triggered, this, [this] {
         const int index = currentIndex();
         if (index >= 0) views_[static_cast<size_t>(index)]->reload();
     });
+    navigationToolbar_->addAction(reloadAction_);
 
-    auto *newTabAction = new QAction("New tab", this);
-    newTabAction->setShortcut(QKeySequence::AddTab);
-    addAction(newTabAction);
-    connect(newTabAction, &QAction::triggered, this, [this] { addTab(); });
+    newTabAction_ = new QAction(this);
+    newTabAction_->setShortcut(QKeySequence::AddTab);
+    addAction(newTabAction_);
+    connect(newTabAction_, &QAction::triggered, this, [this] { addTab(); });
 
-    auto *closeTabAction = new QAction("Close tab", this);
-    closeTabAction->setShortcut(QKeySequence::Close);
-    addAction(closeTabAction);
-    connect(closeTabAction, &QAction::triggered, this, &MainWindow::closeCurrentTab);
+    closeTabAction_ = new QAction(this);
+    closeTabAction_->setShortcut(QKeySequence::Close);
+    addAction(closeTabAction_);
+    connect(closeTabAction_, &QAction::triggered, this, &MainWindow::closeCurrentTab);
 
+    languageMenu_ = menuBar()->addMenu(QString());
+    auto *languageGroup = new QActionGroup(this);
+    languageGroup->setExclusive(true);
+    englishAction_ = languageMenu_->addAction(QString());
+    englishAction_->setCheckable(true);
+    languageGroup->addAction(englishAction_);
+    czechAction_ = languageMenu_->addAction(QString());
+    czechAction_->setCheckable(true);
+    languageGroup->addAction(czechAction_);
+    connect(englishAction_, &QAction::triggered, this, [this] {
+        setLanguage(QStringLiteral("en"));
+    });
+    connect(czechAction_, &QAction::triggered, this, [this] {
+        setLanguage(QStringLiteral("cs-CZ"));
+    });
+
+    retranslateUi();
     addTab();
+}
+
+void MainWindow::setLanguage(const QString &locale)
+{
+    if (locale == QStringLiteral("cs-CZ")) {
+        if (translator_.isEmpty()
+            && !translator_.load(QStringLiteral(":/i18n/lightbrowser_cs_CZ.qm"))) {
+            QMessageBox::warning(this, tr("Language"), tr("The Czech translation could not be loaded."));
+            return;
+        }
+        QCoreApplication::installTranslator(&translator_);
+    } else {
+        QCoreApplication::removeTranslator(&translator_);
+        translator_.load(QString());
+    }
+
+    QSettings settings;
+    settings.setValue(QStringLiteral("ui/language"), locale);
+    retranslateUi();
+}
+
+void MainWindow::retranslateUi()
+{
+    setWindowTitle(tr("LightBrowser"));
+    if (extensionsMenu_)
+        extensionsMenu_->setTitle(tr("Extensions"));
+    if (manageExtensionsAction_)
+        manageExtensionsAction_->setText(tr("Manage extensions..."));
+    if (navigationToolbar_)
+        navigationToolbar_->setWindowTitle(tr("Navigation"));
+    backButton_->setText(tr("Back"));
+    forwardButton_->setText(tr("Forward"));
+    if (reloadAction_)
+        reloadAction_->setText(tr("Reload"));
+    if (newTabAction_)
+        newTabAction_->setText(tr("New tab"));
+    if (closeTabAction_)
+        closeTabAction_->setText(tr("Close tab"));
+    if (languageMenu_)
+        languageMenu_->setTitle(tr("Language"));
+    if (englishAction_) {
+        englishAction_->setText(tr("English"));
+        englishAction_->setChecked(QSettings().value(
+            QStringLiteral("ui/language"), QStringLiteral("en")).toString()
+            != QStringLiteral("cs-CZ"));
+    }
+    if (czechAction_) {
+        czechAction_->setText(tr("Czech"));
+        czechAction_->setChecked(QSettings().value(
+            QStringLiteral("ui/language"), QStringLiteral("en")).toString()
+            == QStringLiteral("cs-CZ"));
+    }
 }
 
 int MainWindow::currentIndex() const
@@ -133,13 +208,13 @@ void MainWindow::addTab(const QUrl &url)
     pages_->addWidget(page);
     views_.push_back(std::move(view));
     const int index = static_cast<int>(views_.size()) - 1;
-    tabs_->addTab("New tab");
+    tabs_->addTab(tr("New tab"));
 
     AbstractWebView *raw = views_.back().get();
     connect(raw, &AbstractWebView::titleChanged, this, [this, raw](const QString &title) {
         for (size_t i = 0; i < views_.size(); ++i) {
             if (views_[i].get() == raw) {
-                tabs_->setTabText(static_cast<int>(i), title.isEmpty() ? "New tab" : title);
+                tabs_->setTabText(static_cast<int>(i), title.isEmpty() ? tr("New tab") : title);
                 break;
             }
         }
