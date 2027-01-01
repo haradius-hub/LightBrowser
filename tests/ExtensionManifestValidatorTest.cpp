@@ -677,6 +677,59 @@ private slots:
     }
 
 #ifdef Q_OS_UNIX
+    void installsLanguagePackageDisabledAndRejectsDuplicate()
+    {
+        QTemporaryDir extensionsRoot;
+        QTemporaryDir source;
+        QTemporaryDir settings;
+        QVERIFY(extensionsRoot.isValid());
+        QVERIFY(source.isValid());
+        QVERIFY(settings.isValid());
+
+        const QString sourcePath = QDir(source.path()).filePath(QStringLiteral("czelang"));
+        QVERIFY(QDir().mkpath(sourcePath));
+        QVERIFY(writeFile(QDir(sourcePath).filePath(QStringLiteral("strings.qm")),
+                          QByteArray("test-catalogue")));
+        const QJsonObject metadata{
+            {QStringLiteral("format_version"), 1},
+            {QStringLiteral("locale"), QStringLiteral("cs-CZ")},
+            {QStringLiteral("name"), QStringLiteral("Czech")},
+            {QStringLiteral("native_name"), QStringLiteral("Čeština")},
+            {QStringLiteral("catalogue"), QStringLiteral("strings.qm")}
+        };
+        QVERIFY(writeFile(QDir(sourcePath).filePath(QStringLiteral("metadata.json")),
+                          QJsonDocument(metadata).toJson(QJsonDocument::Compact)));
+
+        const QString settingsPath =
+            QDir(settings.path()).filePath(QStringLiteral("settings.ini"));
+        ExtensionManagerService service(extensionsRoot.path(), settingsPath);
+        QVERIFY(service.initialize());
+
+        QString error;
+        QVERIFY2(service.installPackage(sourcePath, &error), qPrintable(error));
+        const auto packages = service.registry().languages().packages();
+        QCOMPARE(packages.size(), 1);
+        const ManagedExtensionPackage installed = packages.first();
+        QCOMPARE(installed.package.id, QStringLiteral("czelang"));
+        QCOMPARE(installed.package.type, QStringLiteral("language"));
+        QCOMPARE(installed.package.locale, QStringLiteral("cs-CZ"));
+        QCOMPARE(installed.package.name, QStringLiteral("Čeština"));
+        QCOMPARE(QFileInfo(installed.package.catalogue).fileName(),
+                 QStringLiteral("strings.qm"));
+        QVERIFY(QFileInfo(installed.package.catalogue).isFile());
+        QVERIFY(!installed.enabled);
+        QVERIFY(!installed.executionEnabled);
+
+        QVERIFY(!service.installPackage(sourcePath, &error));
+        QVERIFY(error.contains(QStringLiteral("already installed")));
+        QCOMPARE(service.registry().languages().packages().size(), 1);
+
+        ExtensionManagerService restored(extensionsRoot.path(), settingsPath);
+        QVERIFY(restored.initialize());
+        QCOMPARE(restored.registry().languages().packages().size(), 1);
+        QVERIFY(!restored.registry().languages().packages().first().enabled);
+    }
+
     void uninstallerRejectsPackageDirectorySymlink()
     {
         QTemporaryDir extensionsRoot;
