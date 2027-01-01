@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets Test LinguistTools)
 
 qt_add_executable(LightBrowser
     src/main.cpp
@@ -32,6 +32,11 @@ qt_add_executable(LightBrowser
 )
 
 target_link_libraries(LightBrowser PRIVATE Qt6::Widgets Qt6::WebEngineWidgets)
+
+qt_add_translations(LightBrowser
+    TS_FILES extensions/language/czelang/lightbrowser_cs_CZ.ts
+    RESOURCE_PREFIX "/i18n"
+)
 
 if(MSVC)
     target_compile_options(LightBrowser PRIVATE /W4 /permissive-)
