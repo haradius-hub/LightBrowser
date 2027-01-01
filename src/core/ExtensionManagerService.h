@@ -24,6 +24,8 @@ public:
     // Imports a package directory after validation. The imported package is
     // always disabled and active extension code remains non-executable.
     bool installPackage(const QString &sourceDirectory, QString *error = nullptr);
+    bool uninstallPackage(const QString &category, const QString &id,
+                          QString *error = nullptr);
 
     const ExtensionManagerRegistry &registry() const { return registry_; }
     const QStringList &errors() const { return errors_; }
