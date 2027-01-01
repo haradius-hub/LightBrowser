@@ -131,3 +131,24 @@ ExtensionManagerDispatchResult ExtensionManagerRegistry::dispatch(
 
     return result;
 }
+
+bool ExtensionPackageManager::removePackage(const QString &id, QString *error)
+{
+    for (auto it = m_packages.begin(); it != m_packages.end(); ++it) {
+        if (it->package.id != id)
+            continue;
+        if (it->enabled || it->executionEnabled) {
+            if (error)
+                *error = QStringLiteral("Disable the package before removing it");
+            return false;
+        }
+        m_packages.erase(it);
+        if (error)
+            error->clear();
+        return true;
+    }
+
+    if (error)
+        *error = QStringLiteral("Unknown package id: %1").arg(id);
+    return false;
+}
