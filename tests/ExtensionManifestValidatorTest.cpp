@@ -166,6 +166,7 @@ private slots:
         QVERIFY(package.isValid());
         QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "catalogue"));
         QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("strings"), QStringLiteral("strings.qm"));
         manifest.insert(QStringLiteral("name"), QStringLiteral("Čeština"));
         manifest.insert(QStringLiteral("description"), QStringLiteral("Verified metadata"));
         QVERIFY(writeManifest(package.path(), manifest));
@@ -186,6 +187,7 @@ private slots:
         QVERIFY(package.isValid());
         QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "catalogue"));
         QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("strings"), QStringLiteral("strings.qm"));
         manifest.insert(QStringLiteral("name"), QStringLiteral("Čeština – český překlad"));
         QVERIFY(writeManifest(package.path(), manifest));
 
