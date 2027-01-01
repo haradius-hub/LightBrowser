@@ -132,7 +132,7 @@ private slots:
     {
         QTemporaryDir package;
         QVERIFY(package.isValid());
-        const QByteArray manifest = R"({"manifest_version":1,"name":"First","na\\u006de":"Second"})";
+        const QByteArray manifest = R"({"manifest_version":1,"name":"First","na\u006de":"Second"})";
         QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), manifest));
 
         QString error;
