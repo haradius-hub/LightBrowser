@@ -12,6 +12,8 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets)
 qt_add_executable(LightBrowser
     src/main.cpp
     src/core/AbstractWebView.h
+    src/core/ExtensionManifestValidator.h
+    src/core/ExtensionManifestValidator.cpp
     src/core/RenderFactory.h
     src/core/RenderFactory.cpp
     src/render/qtwebengine/QtWebEngineView.h
