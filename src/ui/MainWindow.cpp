@@ -3,12 +3,18 @@
 #include "ExtensionManagerDialog.h"
 
 #include "../core/RenderFactory.h"
+#include "../core/AdBlockRequestInterceptor.h"
+#include "../core/ExtensionManifestValidator.h"
 
 #include <QDebug>
 #include <QActionGroup>
 #include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
+#include <QWebEngineProfile>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QFileInfo>
 #include <QSettings>
 
 #include <QAction>
@@ -52,6 +58,10 @@ MainWindow::MainWindow(QWidget *parent)
             qWarning() << "LightBrowser extension:" << error;
     }
 
+    QWebEngineProfile *profile = QWebEngineProfile::defaultProfile();
+    adBlockInterceptor_ = new AdBlockRequestInterceptor(profile);
+    profile->setUrlRequestInterceptor(adBlockInterceptor_);
+
     tabs_->setDocumentMode(true);
     tabs_->setTabsClosable(true);
     // Reordering is deliberately disabled until tab and page ordering are
@@ -69,6 +79,7 @@ MainWindow::MainWindow(QWidget *parent)
         ExtensionManagerDialog dialog(*extensionService_, this);
         dialog.exec();
         refreshLanguageMenu();
+        refreshAdBlockRules();
         const QString selectedPackage = QSettings().value(
             QStringLiteral("ui/languagePackage")).toString();
         if (!selectedPackage.isEmpty()) {
@@ -84,6 +95,23 @@ MainWindow::MainWindow(QWidget *parent)
                 setLanguage(QStringLiteral("en"));
         }
     });
+
+    privacyMenu_ = menuBar()->addMenu(QString());
+    adBlockAction_ = privacyMenu_->addAction(QString());
+    adBlockAction_->setCheckable(true);
+    connect(adBlockAction_, &QAction::toggled, this, [this](bool enabled) {
+        const bool effective = enabled && adBlockInterceptor_
+            && adBlockInterceptor_->hasRules();
+        if (adBlockInterceptor_)
+            adBlockInterceptor_->setEnabled(effective);
+        QSettings().setValue(QStringLiteral("privacy/adblockEnabled"), enabled);
+        if (adBlockAction_ && effective != enabled) {
+            adBlockAction_->blockSignals(true);
+            adBlockAction_->setChecked(effective);
+            adBlockAction_->blockSignals(false);
+        }
+    });
+    refreshAdBlockRules();
 
     navigationToolbar_ = addToolBar(QString());
     navigationToolbar_->setMovable(false);
@@ -298,6 +326,10 @@ void MainWindow::retranslateUi()
         closeTabAction_->setText(tr("Close tab"));
     if (languageMenu_)
         languageMenu_->setTitle(tr("Language"));
+    if (privacyMenu_)
+        privacyMenu_->setTitle(tr("Privacy"));
+    if (adBlockAction_)
+        adBlockAction_->setText(tr("Block ads"));
     if (englishAction_) {
         englishAction_->setText(tr("English"));
         const QSettings settings;
@@ -326,6 +358,67 @@ void MainWindow::retranslateUi()
              it != languagePackageActions_.cend(); ++it)
             it.value()->setChecked(it.key() == selectedPackage);
     }
+}
+
+bool MainWindow::refreshAdBlockRules()
+{
+    if (!adBlockInterceptor_ || !extensionService_)
+        return false;
+
+    QStringList filterFiles;
+    const auto &packages = extensionService_->registry().passivePackages().packages();
+    for (const ManagedExtensionPackage &entry : packages) {
+        if (!entry.enabled)
+            continue;
+        QJsonObject manifest;
+        QString validationError;
+        if (!ExtensionManifestValidator::validatePackage(
+                entry.package.path, QStringLiteral("passive"),
+                &validationError, &manifest)) {
+            qWarning() << "LightBrowser: skipping invalid AdBlock data package"
+                       << entry.package.id << validationError;
+            continue;
+        }
+        const QJsonArray resources = manifest.value(QStringLiteral("resources")).toArray();
+        for (const QJsonValue &resource : resources) {
+            if (!resource.isString())
+                continue;
+            const QString relativePath = resource.toString();
+            if (!relativePath.endsWith(QStringLiteral(".txt"), Qt::CaseInsensitive))
+                continue;
+            const QFileInfo fileInfo(QDir(entry.package.path).filePath(relativePath));
+            if (fileInfo.isSymLink() || !fileInfo.isFile()
+                || fileInfo.canonicalFilePath().isEmpty())
+                continue;
+            filterFiles.append(fileInfo.canonicalFilePath());
+        }
+    }
+
+    QString error;
+    if (!adBlockInterceptor_->loadFilterLists(filterFiles, &error)) {
+        qWarning() << "LightBrowser: could not load AdBlock rules:" << error;
+        adBlockInterceptor_->setEnabled(false);
+        if (adBlockAction_) {
+            adBlockAction_->blockSignals(true);
+            adBlockAction_->setChecked(false);
+            adBlockAction_->blockSignals(false);
+        }
+        return false;
+    }
+
+    const bool requested = QSettings().value(
+        QStringLiteral("privacy/adblockEnabled"), false).toBool();
+    const bool effective = requested && adBlockInterceptor_->hasRules();
+    adBlockInterceptor_->setEnabled(effective);
+    if (adBlockAction_) {
+        adBlockAction_->blockSignals(true);
+        adBlockAction_->setChecked(effective);
+        adBlockAction_->blockSignals(false);
+        adBlockAction_->setToolTip(
+            effective ? tr("Ad blocking is enabled.")
+                      : tr("Enable an AdBlock data package to use this feature."));
+    }
+    return effective;
 }
 
 int MainWindow::currentIndex() const
