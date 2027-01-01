@@ -31,6 +31,8 @@
 - [x] Add type-aware package activation state: multiple active extensions, one selected theme, one selected language, all disabled on discovery.
 - [x] Persist activation choices through QSettings.
 - [x] Expose per-package activation switches in the add-on manager UI, including exclusive language/theme selection.
+- [x] Add an initial local package-folder installer with bounded staging, re-validation, and atomic placement.
+- [ ] Add signed package catalogue, online discovery, verified updates, and rollback.
 - [ ] Apply selected language/theme changes to the running browser UI.
 - [ ] Design and implement the optional Light AI assistant as a separately switchable active extension with explicit page-context consent and local/remote provider support.
 - [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
