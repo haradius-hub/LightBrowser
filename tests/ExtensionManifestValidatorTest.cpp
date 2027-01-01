@@ -115,6 +115,45 @@ private slots:
         QVERIFY(error.contains(QStringLiteral("UTF-8")));
     }
 
+    void rejectsDuplicateTopLevelKeys()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        const QByteArray manifest = R"({"manifest_version":1,"name":"First","name":"Second"})";
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error));
+        QVERIFY(error.contains(QStringLiteral("Duplicate JSON object key")));
+    }
+
+    void rejectsEscapedDuplicateKeys()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        const QByteArray manifest = R"({"manifest_version":1,"name":"First","na\\u006de":"Second"})";
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error));
+        QVERIFY(error.contains(QStringLiteral("Duplicate JSON object key")));
+    }
+
+    void rejectsNestedDuplicateKeys()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        const QByteArray manifest = R"({"manifest_version":1,"name":"Test","nested":{"enabled":true,"enabled":false}})";
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error));
+        QVERIFY(error.contains(QStringLiteral("Duplicate JSON object key")));
+    }
+
     void rejectsMissingResource()
     {
         QTemporaryDir package;
