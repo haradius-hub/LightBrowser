@@ -35,7 +35,7 @@ private:
     void updateNavigationState();
     int currentIndex() const;
     void setLanguage(const QString &locale);
-    void setLanguagePackage(const QString &packageId);
+    bool setLanguagePackage(const QString &packageId);
     void refreshLanguageMenu();
     void retranslateUi();
 
@@ -50,7 +50,6 @@ private:
     std::unique_ptr<QTranslator> externalTranslator_;
     QActionGroup *languageGroup_ = nullptr;
     QHash<QString, QAction *> languagePackageActions_;
-    QString activeLanguagePackageId_;
     QMenu *extensionsMenu_ = nullptr;
     QMenu *languageMenu_ = nullptr;
     QToolBar *navigationToolbar_ = nullptr;
