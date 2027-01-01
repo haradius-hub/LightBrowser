@@ -25,7 +25,8 @@
 - [x] Add QSettings persistence at the package-manager layer.
 - [x] Wire persisted package state into application startup and the initial visible add-on manager UI; activation changes are saved immediately.
 - [x] Discover and validate passive language-pack metadata, locale identifiers, and in-package `.qm` catalogue paths.
-- [ ] Implement runtime translation loading/switching and generate the Czech (`cs-CZ`) `.qm` catalogue.
+- [x] Generate the Czech (`cs-CZ`) `.qm` catalogue from Qt Linguist `.ts` source and embed it in the application resources.
+- [x] Implement runtime English/Czech translation switching through `QTranslator`, with the selection persisted in `QSettings`.
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
@@ -36,7 +37,9 @@
 - [x] Extend the package-folder installer to import language packs using their separate `metadata.json` schema, with staged re-validation and disabled-by-default installation.
 - [x] Add safe local package removal for disabled packages, including path containment checks and activation-state cleanup.
 - [ ] Add signed package catalogue, online discovery, verified updates, and rollback.
-- [ ] Apply selected language/theme changes to the running browser UI.
+- [x] Apply built-in English/Czech language changes to the running browser UI without restart.
+- [ ] Expose separately installed third-party language packs in the language selector and load their validated catalogues.
+- [ ] Apply selected theme changes to the running browser UI.
 - [ ] Design and implement the optional Light AI assistant as a separately switchable active extension with explicit page-context consent and local/remote provider support.
 - [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
