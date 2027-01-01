@@ -18,11 +18,12 @@
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
 - [ ] Deliver a first hands-on preview in the 0.2.x development series: Qt WebEngine, address bar, navigation, basic tabs, and reproducible packages for supported test platforms.
 - [ ] Complete and verify automated application/unit tests (initial Qt Test/CTest cases for the manifest validator have been added; CI execution is still pending).
-- [ ] Implement ExtensionLoader and complete strict per-type manifest validation (the first C++ validator exists; duplicate-key/UTF-8 hardening and broader schema coverage remain).
+- [x] Implement the initial ExtensionLoader and strict base manifest validation, including duplicate-key and UTF-8 checks; broader schema coverage and installation trust checks remain.
 - [x] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch (initial in-memory package registry).
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Implement robust tab lifecycle and session handling.
-- [ ] Add persistent settings via QSettings.
+- [x] Add QSettings persistence at the package-manager layer.
+- [ ] Wire persisted package state into application startup/shutdown and the visible add-on manager UI.
 - [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack under `extensions/language/`.
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
