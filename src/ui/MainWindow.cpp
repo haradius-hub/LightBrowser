@@ -148,6 +148,11 @@ MainWindow::MainWindow(QWidget *parent)
     addTab();
 }
 
+MainWindow::~MainWindow()
+{
+    QCoreApplication::removeTranslator(&translator_);
+}
+
 void MainWindow::setLanguage(const QString &locale)
 {
     if (locale == QStringLiteral("cs-CZ")) {
