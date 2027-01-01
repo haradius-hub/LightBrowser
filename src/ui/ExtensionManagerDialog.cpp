@@ -5,6 +5,7 @@
 
 #include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QFileDialog>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
@@ -50,6 +51,24 @@ ExtensionManagerDialog::ExtensionManagerDialog(ExtensionManagerService &service,
     layout->addWidget(packages_);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    auto *installPackage = buttons->addButton(tr("Install package..."),
+                                               QDialogButtonBox::ActionRole);
+    connect(installPackage, &QPushButton::clicked, this, [this] {
+        const QString source = QFileDialog::getExistingDirectory(
+            this, tr("Select extension package directory"));
+        if (source.isEmpty())
+            return;
+
+        QString error;
+        if (!service_.installPackage(source, &error)) {
+            QMessageBox::warning(this, tr("Package installation failed"), error);
+            return;
+        }
+        rebuildPackageList();
+        QMessageBox::information(this, tr("Extension manager"),
+                                 tr("Package installed. It remains disabled until you enable it."));
+    });
+
     auto *openFolder = buttons->addButton(tr("Open extensions folder"),
                                           QDialogButtonBox::ActionRole);
     connect(openFolder, &QPushButton::clicked, this, [this] {
