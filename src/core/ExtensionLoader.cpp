@@ -12,6 +12,71 @@
 #include <QRegularExpression>
 #include <QSet>
 
+bool ExtensionLoader::validateLanguagePackage(const QString &packagePath,
+                                                   ExtensionPackageInfo *package,
+                                                   QString *error)
+{
+    const auto fail = [error](const QString &message) {
+        if (error)
+            *error = message;
+        return false;
+    };
+    if (!package)
+        return fail(QStringLiteral("Language package output is missing"));
+
+    const QFileInfo packageInfo(packagePath);
+    const QString canonicalPackage = packageInfo.canonicalFilePath();
+    if (canonicalPackage.isEmpty() || !packageInfo.isDir() || packageInfo.isSymLink())
+        return fail(QStringLiteral("Language package directory is missing or unsafe"));
+
+    const QString metadataPath = QDir(canonicalPackage).filePath(QStringLiteral("metadata.json"));
+    QFile metadataFile(metadataPath);
+    if (QFileInfo(metadataPath).isSymLink() || !metadataFile.open(QIODevice::ReadOnly)
+        || metadataFile.size() > 16 * 1024)
+        return fail(QStringLiteral("Missing, unsafe, or oversized metadata.json"));
+
+    const QByteArray metadataBytes = metadataFile.readAll();
+    const QJsonDocument metadataDocument = QJsonDocument::fromJson(metadataBytes);
+    if (!metadataDocument.isObject())
+        return fail(QStringLiteral("metadata.json is not a JSON object"));
+
+    const QJsonObject metadata = metadataDocument.object();
+    const QString locale = metadata.value(QStringLiteral("locale")).toString();
+    const QString catalogue = metadata.value(QStringLiteral("catalogue")).toString();
+    const QRegularExpression localeRegex(QStringLiteral("^[a-z]{2,3}(-[A-Z]{2})?$"));
+    const QFileInfo catalogueInfo(QDir(canonicalPackage).filePath(catalogue));
+    const QString canonicalCatalogue = catalogueInfo.canonicalFilePath();
+    const QString expectedCatalogue =
+        QDir::cleanPath(QDir(canonicalPackage).filePath(catalogue));
+    const bool safeCatalogueName = !catalogue.isEmpty()
+        && QFileInfo(catalogue).fileName() == catalogue
+        && !catalogue.contains(QLatin1Char('/'))
+        && !catalogue.contains(QLatin1Char('\\'))
+        && catalogue.endsWith(QStringLiteral(".qm"), Qt::CaseInsensitive);
+    const bool safeCatalogue = safeCatalogueName && !catalogueInfo.isSymLink()
+        && catalogueInfo.isFile() && !canonicalCatalogue.isEmpty()
+        && QDir::cleanPath(canonicalCatalogue) == expectedCatalogue;
+    if (metadata.value(QStringLiteral("format_version")).toInt(-1) != 1
+        || !localeRegex.match(locale).hasMatch()
+        || metadata.value(QStringLiteral("name")).toString().trimmed().isEmpty()
+        || metadata.value(QStringLiteral("native_name")).toString().trimmed().isEmpty()
+        || !safeCatalogue)
+        return fail(QStringLiteral("Invalid language metadata or catalogue"));
+
+    ExtensionPackageInfo validated;
+    validated.id = packageInfo.fileName();
+    validated.name = metadata.value(QStringLiteral("native_name")).toString();
+    validated.version = QStringLiteral("1");
+    validated.type = QStringLiteral("language");
+    validated.path = canonicalPackage;
+    validated.locale = locale;
+    validated.catalogue = canonicalCatalogue;
+    *package = validated;
+    if (error)
+        error->clear();
+    return true;
+}
+
 ExtensionDiscoveryResult ExtensionLoader::discoverPackages(const QString &extensionsRoot)
 {
     ExtensionDiscoveryResult result;
@@ -58,53 +123,12 @@ ExtensionDiscoveryResult ExtensionLoader::discoverPackages(const QString &extens
             package.path = entry.canonicalFilePath();
 
             if (category == QStringLiteral("language")) {
-                const QString metadataPath =
-                    QDir(entry.canonicalFilePath()).filePath(QStringLiteral("metadata.json"));
-                QFile metadataFile(metadataPath);
-                if (QFileInfo(metadataPath).isSymLink() || !metadataFile.open(QIODevice::ReadOnly)
-                    || metadataFile.size() > 16 * 1024) {
-                    result.errors.append(QStringLiteral("%1: missing, unsafe, or oversized metadata.json")
-                                             .arg(entry.filePath()));
+                QString validationError;
+                if (!validateLanguagePackage(entry.filePath(), &package, &validationError)) {
+                    result.errors.append(QStringLiteral("%1: %2")
+                                             .arg(entry.filePath(), validationError));
                     continue;
                 }
-                const QJsonDocument metadataDocument =
-                    QJsonDocument::fromJson(metadataFile.readAll());
-                if (!metadataDocument.isObject()) {
-                    result.errors.append(QStringLiteral("%1: metadata.json is not a JSON object")
-                                             .arg(entry.filePath()));
-                    continue;
-                }
-                const QJsonObject metadata = metadataDocument.object();
-                const QString locale = metadata.value(QStringLiteral("locale")).toString();
-                const QString catalogue = metadata.value(QStringLiteral("catalogue")).toString();
-                const QString localePattern = QStringLiteral("^[a-z]{2,3}(-[A-Z]{2})?$");
-                const QRegularExpression localeRegex(localePattern);
-                const QFileInfo catalogueInfo(QDir(entry.canonicalFilePath()).filePath(catalogue));
-                const QString canonicalCatalogue = catalogueInfo.canonicalFilePath();
-                const QString expectedCatalogue =
-                    QDir::cleanPath(QDir(entry.canonicalFilePath()).filePath(catalogue));
-                const bool safeCatalogueName = !catalogue.isEmpty()
-                    && QFileInfo(catalogue).fileName() == catalogue
-                    && !catalogue.contains(QLatin1Char('/'))
-                    && !catalogue.contains(QLatin1Char('\\'))
-                    && catalogue.endsWith(QStringLiteral(".qm"), Qt::CaseInsensitive);
-                const bool safeCatalogue = safeCatalogueName && !catalogueInfo.isSymLink()
-                    && catalogueInfo.isFile() && !canonicalCatalogue.isEmpty()
-                    && QDir::cleanPath(canonicalCatalogue) == expectedCatalogue;
-                if (metadata.value(QStringLiteral("format_version")).toInt(-1) != 1
-                    || !localeRegex.match(locale).hasMatch()
-                    || metadata.value(QStringLiteral("name")).toString().trimmed().isEmpty()
-                    || metadata.value(QStringLiteral("native_name")).toString().trimmed().isEmpty()
-                    || !safeCatalogue) {
-                    result.errors.append(QStringLiteral("%1: invalid language metadata or catalogue")
-                                             .arg(entry.filePath()));
-                    continue;
-                }
-                package.id = entry.fileName();
-                package.name = metadata.value(QStringLiteral("native_name")).toString();
-                package.version = QStringLiteral("1");
-                package.locale = locale;
-                package.catalogue = canonicalCatalogue;
             } else {
                 QString validationError;
                 QJsonObject manifest;
