@@ -6,10 +6,12 @@
 
 #include <QMainWindow>
 #include <QTranslator>
+#include <QHash>
 #include <memory>
 #include <vector>
 
 class QAction;
+class QActionGroup;
 class QLineEdit;
 class QMenu;
 class QToolBar;
@@ -33,6 +35,8 @@ private:
     void updateNavigationState();
     int currentIndex() const;
     void setLanguage(const QString &locale);
+    void setLanguagePackage(const QString &packageId);
+    void refreshLanguageMenu();
     void retranslateUi();
 
     QTabBar *tabs_;
@@ -43,6 +47,10 @@ private:
     std::vector<std::unique_ptr<AbstractWebView>> views_;
     std::unique_ptr<ExtensionManagerService> extensionService_;
     QTranslator translator_;
+    QTranslator externalTranslator_;
+    QActionGroup *languageGroup_ = nullptr;
+    QHash<QString, QAction *> languagePackageActions_;
+    QString activeLanguagePackageId_;
     QMenu *extensionsMenu_ = nullptr;
     QMenu *languageMenu_ = nullptr;
     QToolBar *navigationToolbar_ = nullptr;
