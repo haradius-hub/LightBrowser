@@ -35,7 +35,7 @@ qt_add_executable(LightBrowser
     src/ui/ExtensionManagerDialog.cpp
 )
 
-target_link_libraries(LightBrowser PRIVATE Qt6::Widgets Qt6::WebEngineWidgets)
+target_link_libraries(LightBrowser PRIVATE Qt6::Widgets Qt6::WebEngineCore Qt6::WebEngineWidgets)
 
 qt_add_translations(LightBrowser
     TS_FILES extensions/language/czelang/lightbrowser_cs_CZ.ts
