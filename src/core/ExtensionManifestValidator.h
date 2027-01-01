@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QString>
+#include <QJsonObject>
 
 class ExtensionManifestValidator
 {
@@ -10,5 +11,6 @@ public:
     // The package must contain a manifest.json and all referenced resources.
     static bool validatePackage(const QString &packageRoot,
                                 const QString &expectedCategory,
-                                QString *error = nullptr);
+                                QString *error = nullptr,
+                                QJsonObject *validatedManifest = nullptr);
 };
