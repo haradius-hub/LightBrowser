@@ -18,6 +18,8 @@ qt_add_executable(LightBrowser
     src/core/ExtensionLoader.cpp
     src/core/ExtensionPackageManagers.h
     src/core/ExtensionPackageManagers.cpp
+    src/core/ExtensionManagerService.h
+    src/core/ExtensionManagerService.cpp
     src/core/SyncProvider.h
     src/core/RenderFactory.h
     src/core/RenderFactory.cpp
@@ -47,6 +49,8 @@ if(BUILD_TESTING)
         src/core/ExtensionLoader.cpp
         src/core/ExtensionPackageManagers.h
         src/core/ExtensionPackageManagers.cpp
+        src/core/ExtensionManagerService.h
+        src/core/ExtensionManagerService.cpp
     )
     target_link_libraries(ExtensionManifestValidatorTest PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME ExtensionManifestValidatorTest COMMAND ExtensionManifestValidatorTest)
