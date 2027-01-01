@@ -13,6 +13,8 @@ struct ExtensionPackageInfo
     QString type;
     QString path;
     QStringList permissions;
+    QString locale;
+    QString catalogue;
 };
 
 struct ExtensionDiscoveryResult
