@@ -2,6 +2,7 @@
 #include "../src/core/ExtensionManifestValidator.h"
 
 #include <QDir>
+#include <QJsonArray>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
