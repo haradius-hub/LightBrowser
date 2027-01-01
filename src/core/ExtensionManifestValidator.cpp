@@ -9,7 +9,6 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
-#include <QStringDecoder>
 
 namespace
 {
@@ -18,6 +17,56 @@ bool fail(QString *error, const QString &message)
     if (error)
         *error = message;
     return false;
+}
+
+bool isValidUtf8(const QByteArray &data)
+{
+    qsizetype i = 0;
+    while (i < data.size()) {
+        const auto byte = static_cast<unsigned char>(data.at(i));
+        if (byte <= 0x7F) {
+            ++i;
+            continue;
+        }
+
+        int continuationCount = 0;
+        unsigned char secondMin = 0x80;
+        unsigned char secondMax = 0xBF;
+        if (byte >= 0xC2 && byte <= 0xDF) {
+            continuationCount = 1;
+        } else if (byte == 0xE0) {
+            continuationCount = 2;
+            secondMin = 0xA0; // Reject overlong encodings.
+        } else if ((byte >= 0xE1 && byte <= 0xEC) || (byte >= 0xEE && byte <= 0xEF)) {
+            continuationCount = 2;
+        } else if (byte == 0xED) {
+            continuationCount = 2;
+            secondMax = 0x9F; // Reject UTF-16 surrogate code points.
+        } else if (byte == 0xF0) {
+            continuationCount = 3;
+            secondMin = 0x90; // Reject overlong encodings.
+        } else if (byte >= 0xF1 && byte <= 0xF3) {
+            continuationCount = 3;
+        } else if (byte == 0xF4) {
+            continuationCount = 3;
+            secondMax = 0x8F; // Limit to U+10FFFF.
+        } else {
+            return false;
+        }
+
+        if (i + continuationCount >= data.size())
+            return false;
+        const auto second = static_cast<unsigned char>(data.at(i + 1));
+        if (second < secondMin || second > secondMax)
+            return false;
+        for (int offset = 2; offset <= continuationCount; ++offset) {
+            const auto continuation = static_cast<unsigned char>(data.at(i + offset));
+            if (continuation < 0x80 || continuation > 0xBF)
+                return false;
+        }
+        i += continuationCount + 1;
+    }
+    return true;
 }
 
 bool validTextField(const QJsonObject &object, const QString &key)
@@ -278,9 +327,7 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
         return fail(error, QStringLiteral("manifest.json exceeds 64 KiB"));
 
     const QByteArray data = manifestFile.readAll();
-    QStringDecoder utf8Decoder(QStringDecoder::Utf8);
-    utf8Decoder(data);
-    if (utf8Decoder.hasError())
+    if (!isValidUtf8(data))
         return fail(error, QStringLiteral("manifest.json is not valid UTF-8"));
 
     QJsonParseError parseError;
