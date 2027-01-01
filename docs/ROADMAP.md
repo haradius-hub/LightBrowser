@@ -15,9 +15,9 @@
 - [x] Add an automated SPDX/GPL source-header check to CI.
 - [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.
 - [x] Define third-party license inventory and binary-release compliance gate.
-- [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
+- [x] Verify CI builds and unit tests on Debian Trixie, Linux Mint 22.3, LMDE 7, and Windows on the current source revision.
 - [ ] Deliver a first hands-on preview in the 0.2.x development series: Qt WebEngine, address bar, navigation, basic tabs, and reproducible packages for supported test platforms.
-- [ ] Complete and verify automated application/unit tests (initial Qt Test cases cover manifest validation, package managers, and extension-service persistence; current Windows CI diagnostics are still being resolved).
+- [x] Complete and verify the current automated unit-test suite on all configured CI platforms (manifest validation, package managers, and extension-service persistence).
 - [x] Implement the initial ExtensionLoader and strict base manifest validation, including duplicate-key and UTF-8 checks; broader schema coverage and installation trust checks remain.
 - [x] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch (initial in-memory package registry).
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
