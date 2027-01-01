@@ -139,7 +139,8 @@ MainWindow::MainWindow(QWidget *parent)
     const QString savedPackage = languageSettings.value(
         QStringLiteral("ui/languagePackage")).toString();
     if (!savedPackage.isEmpty()) {
-        setLanguagePackage(savedPackage);
+        if (!setLanguagePackage(savedPackage))
+            setLanguage(QStringLiteral("en"));
     } else if (languageSettings.value(QStringLiteral("ui/language"),
                                       QStringLiteral("en")).toString()
                == QStringLiteral("cs-CZ")) {
@@ -162,7 +163,6 @@ void MainWindow::setLanguage(const QString &locale)
     if (externalTranslator_)
         QCoreApplication::removeTranslator(externalTranslator_.get());
     QCoreApplication::removeTranslator(&translator_);
-    activeLanguagePackageId_.clear();
 
     if (locale == QStringLiteral("cs-CZ")) {
         if (translator_.isEmpty()
@@ -180,10 +180,10 @@ void MainWindow::setLanguage(const QString &locale)
     retranslateUi();
 }
 
-void MainWindow::setLanguagePackage(const QString &packageId)
+bool MainWindow::setLanguagePackage(const QString &packageId)
 {
     if (!extensionService_)
-        return;
+        return false;
 
     const ManagedExtensionPackage *selected = nullptr;
     for (const ManagedExtensionPackage &entry :
@@ -194,13 +194,13 @@ void MainWindow::setLanguagePackage(const QString &packageId)
         }
     }
     if (!selected)
-        return;
+        return false;
 
     auto candidate = std::make_unique<QTranslator>();
     if (!candidate->load(selected->package.catalogue)) {
         QMessageBox::warning(this, tr("Language"),
                              tr("The selected language catalogue could not be loaded."));
-        return;
+        return false;
     }
 
     if (externalTranslator_)
@@ -208,13 +208,13 @@ void MainWindow::setLanguagePackage(const QString &packageId)
     QCoreApplication::removeTranslator(&translator_);
     externalTranslator_ = std::move(candidate);
     QCoreApplication::installTranslator(externalTranslator_.get());
-    activeLanguagePackageId_ = packageId;
 
     QSettings settings;
     settings.setValue(QStringLiteral("ui/language"), selected->package.locale);
     settings.setValue(QStringLiteral("ui/languagePackage"), packageId);
     refreshLanguageMenu();
     retranslateUi();
+    return true;
 }
 
 void MainWindow::refreshLanguageMenu()
@@ -300,9 +300,11 @@ void MainWindow::retranslateUi()
         languageMenu_->setTitle(tr("Language"));
     if (englishAction_) {
         englishAction_->setText(tr("English"));
-        englishAction_->setChecked(QSettings().value(
-            QStringLiteral("ui/language"), QStringLiteral("en")).toString()
-            != QStringLiteral("cs-CZ"));
+        const QSettings settings;
+        englishAction_->setChecked(
+            settings.value(QStringLiteral("ui/languagePackage")).toString().isEmpty()
+            && settings.value(QStringLiteral("ui/language"), QStringLiteral("en")).toString()
+                   != QStringLiteral("cs-CZ"));
     }
     for (int i = 0; i < tabs_->count(); ++i) {
         if (tabs_->tabText(i) == QStringLiteral("New tab")
@@ -311,9 +313,18 @@ void MainWindow::retranslateUi()
     }
     if (czechAction_) {
         czechAction_->setText(tr("Czech"));
-        czechAction_->setChecked(QSettings().value(
-            QStringLiteral("ui/language"), QStringLiteral("en")).toString()
-            == QStringLiteral("cs-CZ"));
+        const QSettings settings;
+        czechAction_->setChecked(
+            settings.value(QStringLiteral("ui/languagePackage")).toString().isEmpty()
+            && settings.value(QStringLiteral("ui/language"), QStringLiteral("en")).toString()
+                          == QStringLiteral("cs-CZ"));
+    }
+    if (languageMenu_) {
+        const QString selectedPackage = QSettings().value(
+            QStringLiteral("ui/languagePackage")).toString();
+        for (auto it = languagePackageActions_.cbegin();
+             it != languagePackageActions_.cend(); ++it)
+            it.value()->setChecked(it.key() == selectedPackage);
     }
 }
 
