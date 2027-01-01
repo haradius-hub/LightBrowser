@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "../src/core/ExtensionManifestValidator.h"
+
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QtTest>
+
+class ExtensionManifestValidatorTest : public QObject
+{
+    Q_OBJECT
+
+private:
+    static QJsonObject baseManifest(const QString &type)
+    {
+        return {
+            {QStringLiteral("manifest_version"), 1},
+            {QStringLiteral("name"), QStringLiteral("Test package")},
+            {QStringLiteral("id"), QStringLiteral("test-package")},
+            {QStringLiteral("version"), QStringLiteral("1.2.3")},
+            {QStringLiteral("author"), QStringLiteral("Tests")},
+            {QStringLiteral("description"), QStringLiteral("Validator test package")},
+            {QStringLiteral("type"), type}
+        };
+    }
+
+    static bool writeFile(const QString &path, const QByteArray &contents)
+    {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly))
+            return false;
+        return file.write(contents) == contents.size();
+    }
+
+    static bool writeManifest(const QString &root, const QJsonObject &manifest)
+    {
+        return writeFile(QDir(root).filePath(QStringLiteral("manifest.json")),
+                         QJsonDocument(manifest).toJson(QJsonDocument::Compact));
+    }
+
+private slots:
+    void acceptsValidLanguagePackage()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")),
+                          QByteArray("test-catalogue")));
+        QVERIFY(writeManifest(package.path(), baseManifest(QStringLiteral("language"))));
+
+        QString error;
+        QVERIFY2(ExtensionManifestValidator::validatePackage(
+                     package.path(), QStringLiteral("language"), &error), qPrintable(error));
+        QVERIFY(error.isEmpty());
+    }
+
+    void rejectsCategoryMismatch()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "x"));
+        QVERIFY(writeManifest(package.path(), baseManifest(QStringLiteral("language"))));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("active"), &error));
+        QVERIFY(!error.isEmpty());
+    }
+
+    void rejectsParentTraversal()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("strings"), QStringLiteral("../outside.qm"));
+        QVERIFY(writeManifest(package.path(), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error));
+        QVERIFY(!error.isEmpty());
+    }
+
+    void rejectsUnknownPermission()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("background.js")), "/* test */"));
+        QJsonObject manifest = baseManifest(QStringLiteral("active"));
+        manifest.insert(QStringLiteral("background"), QStringLiteral("background.js"));
+        manifest.insert(QStringLiteral("permissions"),
+                        QJsonArray{QStringLiteral("unrestricted-system-access")});
+        QVERIFY(writeManifest(package.path(), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("active"), &error));
+        QVERIFY(error.contains(QStringLiteral("permission"), Qt::CaseInsensitive));
+    }
+
+    void rejectsMissingResource()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QJsonObject manifest = baseManifest(QStringLiteral("theme"));
+        manifest.insert(QStringLiteral("colors"), QStringLiteral("colors.json"));
+        QVERIFY(writeManifest(package.path(), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("theme"), &error));
+        QVERIFY(error.contains(QStringLiteral("Missing resource")));
+    }
+};
+
+QTEST_APPLESS_MAIN(ExtensionManifestValidatorTest)
+#include "ExtensionManifestValidatorTest.moc"
