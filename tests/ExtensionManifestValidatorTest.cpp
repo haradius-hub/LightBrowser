@@ -586,6 +586,21 @@ private slots:
         QVERIFY(restored.registry().themes().packages().at(1).enabled);
     }
 
+    void rejectsOversizedManifest()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QByteArray manifest = QJsonDocument(baseManifest(QStringLiteral("theme")))
+                                  .toJson(QJsonDocument::Compact);
+        manifest.append(64 * 1024 + 1 - manifest.size(), ' ');
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), manifest));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("theme"), &error));
+        QVERIFY(error.contains(QStringLiteral("64 KiB")));
+    }
+
     void rejectsMissingResource()
     {
         QTemporaryDir package;
