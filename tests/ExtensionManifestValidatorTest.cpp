@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/core/ExtensionManifestValidator.h"
 #include "../src/core/ExtensionLoader.h"
+#include "../src/core/ExtensionPackageManagers.h"
 
 #include <QDir>
 #include <QJsonArray>
@@ -278,6 +279,59 @@ private slots:
         QCOMPARE(result.packages.size(), 1);
         QCOMPARE(result.packages.first().type, QStringLiteral("theme"));
         QCOMPARE(result.errors.size(), 1);
+    }
+
+    void dispatchesPackagesToDedicatedManagers()
+    {
+        ExtensionDiscoveryResult discovery;
+        ExtensionPackageInfo language;
+        language.id = QStringLiteral("czelang");
+        language.type = QStringLiteral("language");
+        discovery.packages.append(language);
+
+        ExtensionPackageInfo passive;
+        passive.id = QStringLiteral("filter-data");
+        passive.type = QStringLiteral("passive");
+        discovery.packages.append(passive);
+
+        ExtensionPackageInfo theme;
+        theme.id = QStringLiteral("dark-theme");
+        theme.type = QStringLiteral("theme");
+        discovery.packages.append(theme);
+
+        ExtensionPackageInfo active;
+        active.id = QStringLiteral("light-adblock");
+        active.type = QStringLiteral("active");
+        active.permissions.append(QStringLiteral("network-filter"));
+        discovery.packages.append(active);
+
+        ExtensionManagerRegistry registry;
+        const ExtensionManagerDispatchResult result = registry.dispatch(discovery);
+        QCOMPARE(result.accepted, 4);
+        QVERIFY(result.errors.isEmpty());
+        QCOMPARE(registry.languages().packages().size(), 1);
+        QCOMPARE(registry.passivePackages().packages().size(), 1);
+        QCOMPARE(registry.themes().packages().size(), 1);
+        QCOMPARE(registry.activeExtensions().packages().size(), 1);
+        QVERIFY(!registry.activeExtensions().packages().first().enabled);
+    }
+
+    void rejectsWrongManagerCategoryAndDuplicateIds()
+    {
+        LanguageManager manager;
+        ExtensionPackageInfo wrong;
+        wrong.id = QStringLiteral("wrong-category");
+        wrong.type = QStringLiteral("active");
+        QString error;
+        QVERIFY(!manager.addPackage(wrong, &error));
+        QVERIFY(error.contains(QStringLiteral("cannot be managed")));
+
+        ExtensionPackageInfo language;
+        language.id = QStringLiteral("czelang");
+        language.type = QStringLiteral("language");
+        QVERIFY(manager.addPackage(language, &error));
+        QVERIFY(!manager.addPackage(language, &error));
+        QVERIFY(error.contains(QStringLiteral("Duplicate package id")));
     }
 
     void rejectsMissingResource()
