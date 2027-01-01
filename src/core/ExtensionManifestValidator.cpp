@@ -32,7 +32,10 @@ bool safeResourcePath(const QString &rootPath, const QString &relativePath,
         return fail(error, QStringLiteral("Unsafe resource path: %1").arg(relativePath));
     }
 
-    const QStringList parts = relativePath.split('/', Qt::KeepEmptyParts);
+    QString normalizedPath = relativePath;
+    if (normalizedPath.endsWith('/'))
+        normalizedPath.chop(1);
+    const QStringList parts = normalizedPath.split('/', Qt::KeepEmptyParts);
     for (const QString &part : parts) {
         if (part == QStringLiteral("..") || part == QStringLiteral(".")
             || part.isEmpty()) {
@@ -41,13 +44,18 @@ bool safeResourcePath(const QString &rootPath, const QString &relativePath,
     }
 
     const QString root = QFileInfo(rootPath).canonicalFilePath();
-    const QString target = QFileInfo(QDir(rootPath).filePath(relativePath)).canonicalFilePath();
+    const QString target = QFileInfo(QDir(rootPath).filePath(normalizedPath)).canonicalFilePath();
     if (root.isEmpty() || target.isEmpty())
         return fail(error, QStringLiteral("Missing resource: %1").arg(relativePath));
 
     const QString prefix = root.endsWith(QDir::separator())
         ? root : root + QDir::separator();
-    if (!target.startsWith(prefix, Qt::CaseSensitive))
+    #ifdef Q_OS_WIN
+    constexpr Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+    #else
+    constexpr Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+    #endif
+    if (!target.startsWith(prefix, pathCase))
         return fail(error, QStringLiteral("Resource escapes package directory: %1").arg(relativePath));
 
     const QFileInfo info(target);
@@ -150,9 +158,10 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
         const QJsonValue permissions = object.value(QStringLiteral("permissions"));
         if (!permissions.isArray())
             return fail(error, QStringLiteral("Active extension requires a permissions array"));
+        static const QStringList supportedPermissions{QStringLiteral("network-filter")};
         for (const QJsonValue &permission : permissions.toArray()) {
-            if (!permission.isString() || permission.toString().trimmed().isEmpty())
-                return fail(error, QStringLiteral("Invalid permission entry"));
+            if (!permission.isString() || !supportedPermissions.contains(permission.toString()))
+                return fail(error, QStringLiteral("Unknown or invalid permission: %1").arg(permission.toString()));
         }
         if (object.contains(QStringLiteral("config"))
             && !resource(QStringLiteral("config")))
