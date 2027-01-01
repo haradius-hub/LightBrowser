@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AdBlockRequestInterceptor.h"
-#include <QWebEngineUrlRequestInfo>
+
 #include <QReadLocker>
+#include <QWebEngineUrlRequestInfo>
 #include <QWriteLocker>
+
 #include <utility>
 
 AdBlockRequestInterceptor::AdBlockRequestInterceptor(QObject *parent)
@@ -24,7 +26,11 @@ bool AdBlockRequestInterceptor::loadFilterLists(const QStringList &filePaths,
         }
         candidates.append(std::move(candidate));
     }
-    {\n        QWriteLocker locker(&lock_);\n        filters_ = std::move(candidates);\n    }
+
+    {
+        QWriteLocker locker(&lock_);
+        filters_ = std::move(candidates);
+    }
     if (error)
         error->clear();
     return true;
@@ -32,6 +38,7 @@ bool AdBlockRequestInterceptor::loadFilterLists(const QStringList &filePaths,
 
 bool AdBlockRequestInterceptor::shouldBlock(const QUrl &url) const
 {
+    QReadLocker locker(&lock_);
     if (!enabled_)
         return false;
     for (const AdBlockFilterList &filters : filters_) {
@@ -39,6 +46,24 @@ bool AdBlockRequestInterceptor::shouldBlock(const QUrl &url) const
             return true;
     }
     return false;
+}
+
+void AdBlockRequestInterceptor::setEnabled(bool enabled)
+{
+    QWriteLocker locker(&lock_);
+    enabled_ = enabled;
+}
+
+bool AdBlockRequestInterceptor::isEnabled() const
+{
+    QReadLocker locker(&lock_);
+    return enabled_;
+}
+
+bool AdBlockRequestInterceptor::hasRules() const
+{
+    QReadLocker locker(&lock_);
+    return !filters_.isEmpty();
 }
 
 void AdBlockRequestInterceptor::interceptRequest(QWebEngineUrlRequestInfo &info)
