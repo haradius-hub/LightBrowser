@@ -26,7 +26,6 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 ## Unreleased
 
-- Clarify that the local folder installer currently handles common-manifest packages only; language-pack import remains a separate follow-up task.
 - Correct the roadmap line break in the localization milestone list.
 
 ## Unreleased
