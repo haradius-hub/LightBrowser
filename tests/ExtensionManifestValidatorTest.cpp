@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "../src/core/AdBlockFilterList.h"
 #include "../src/core/ExtensionManifestValidator.h"
 #include "../src/core/ExtensionLoader.h"
 #include "../src/core/ExtensionPackageManagers.h"
@@ -847,6 +848,63 @@ private slots:
         ExtensionManagerService restored(extensionsRoot.path(), settingsPath);
         QVERIFY(restored.initialize());
         QVERIFY(restored.registry().passivePackages().packages().isEmpty());
+    }
+
+
+    void loadsHostsAndExactDomainRules()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
+        QVERIFY(writeFile(path,
+            "# comment\\n! Adblock list\\n0.0.0.0 ads.example\\n"
+            "127.0.0.1 tracker.example\\n||banner.example^\\n"));
+        AdBlockFilterList filters;
+        QString error;
+        QVERIFY2(filters.load(path, &error), qPrintable(error));
+        QCOMPARE(filters.ruleCount(), 3);
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/ad.js"))));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://sub.ads.example/ad.js"))));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("http://tracker.example/"))));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://banner.example/"))));
+        QVERIFY(!filters.isBlocked(QUrl(QStringLiteral("https://example.com/"))));
+        QVERIFY(!filters.isBlocked(QUrl(QStringLiteral("file:///tmp/ads.example"))));
+    }
+
+    void rejectsUnsupportedOrUnsafeFilterRules()
+    {
+        const QList<QByteArray> invalidLists{
+            QByteArray("||ads.example/path^\\n"),
+            QByteArray("||*.ads.example^\\n"),
+            QByteArray("192.0.2.1 ads.example\\n"),
+            QByteArray("||not a domain^\\n"),
+            QByteArray::fromHex("fffe")
+        };
+        for (const QByteArray &contents : invalidLists) {
+            QTemporaryDir directory;
+            QVERIFY(directory.isValid());
+            const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
+            QVERIFY(writeFile(path, contents));
+            AdBlockFilterList filters;
+            QString error;
+            QVERIFY(!filters.load(path, &error));
+            QVERIFY(!error.isEmpty());
+            QVERIFY(filters.ruleCount() == 0);
+        }
+    }
+
+    void failedReloadKeepsPreviousRules()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
+        QVERIFY(writeFile(path, "||ads.example^\\n"));
+        AdBlockFilterList filters;
+        QString error;
+        QVERIFY(filters.load(path, &error));
+        QVERIFY(writeFile(path, "||invalid/path^\\n"));
+        QVERIFY(!filters.load(path, &error));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/"))));
     }
 
     void rejectsOversizedManifest()
