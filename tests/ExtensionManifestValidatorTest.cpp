@@ -2,6 +2,7 @@
 #include "../src/core/ExtensionManifestValidator.h"
 #include "../src/core/ExtensionLoader.h"
 #include "../src/core/ExtensionPackageManagers.h"
+#include "../src/core/ExtensionManagerService.h"
 
 #include <QDir>
 #include <QJsonArray>
@@ -521,6 +522,68 @@ private slots:
         QVERIFY(manager.addPackage(language, &error));
         QVERIFY(!manager.addPackage(language, &error));
         QVERIFY(error.contains(QStringLiteral("Duplicate package id")));
+    }
+
+    void extensionServiceDiscoversAndRestoresActivationState()
+    {
+        QTemporaryDir root;
+        QTemporaryDir settingsDirectory;
+        QVERIFY(root.isValid());
+        QVERIFY(settingsDirectory.isValid());
+
+        const QString activePath = QDir(root.path()).filePath(QStringLiteral("active/light-adblock"));
+        const QString darkPath = QDir(root.path()).filePath(QStringLiteral("theme/dark"));
+        const QString lightPath = QDir(root.path()).filePath(QStringLiteral("theme/light"));
+        QVERIFY(QDir().mkpath(activePath));
+        QVERIFY(QDir().mkpath(darkPath));
+        QVERIFY(QDir().mkpath(lightPath));
+        QVERIFY(writeFile(QDir(activePath).filePath(QStringLiteral("background.js")), "/* inert test fixture */"));
+        QVERIFY(writeFile(QDir(darkPath).filePath(QStringLiteral("colors.json")), "{}"));
+        QVERIFY(writeFile(QDir(lightPath).filePath(QStringLiteral("colors.json")), "{}"));
+
+        QJsonObject active = baseManifest(QStringLiteral("active"));
+        active.insert(QStringLiteral("id"), QStringLiteral("light-adblock"));
+        active.insert(QStringLiteral("background"), QStringLiteral("background.js"));
+        active.insert(QStringLiteral("permissions"), QJsonArray{});
+        QVERIFY(writeManifest(activePath, active));
+
+        QJsonObject dark = baseManifest(QStringLiteral("theme"));
+        dark.insert(QStringLiteral("id"), QStringLiteral("dark"));
+        dark.insert(QStringLiteral("colors"), QStringLiteral("colors.json"));
+        QVERIFY(writeManifest(darkPath, dark));
+
+        QJsonObject light = baseManifest(QStringLiteral("theme"));
+        light.insert(QStringLiteral("id"), QStringLiteral("light"));
+        light.insert(QStringLiteral("colors"), QStringLiteral("colors.json"));
+        QVERIFY(writeManifest(lightPath, light));
+
+        const QString settingsFile =
+            QDir(settingsDirectory.path()).filePath(QStringLiteral("settings.ini"));
+        {
+            ExtensionManagerService service(root.path(), settingsFile);
+            QVERIFY(service.initialize());
+            QCOMPARE(service.registry().activeExtensions().packages().size(), 1);
+            QCOMPARE(service.registry().themes().packages().size(), 2);
+
+            QString error;
+            QVERIFY2(service.setEnabled(QStringLiteral("active"),
+                                        QStringLiteral("light-adblock"), true, &error),
+                     qPrintable(error));
+            QVERIFY(service.registry().activeExtensions().packages().first().enabled);
+            QVERIFY(!service.registry().activeExtensions().packages().first().executionEnabled);
+
+            QVERIFY(service.setEnabled(QStringLiteral("theme"), QStringLiteral("dark"), true, &error));
+            QVERIFY(service.setEnabled(QStringLiteral("theme"), QStringLiteral("light"), true, &error));
+            QVERIFY(!service.registry().themes().packages().at(0).enabled);
+            QVERIFY(service.registry().themes().packages().at(1).enabled);
+        }
+
+        ExtensionManagerService restored(root.path(), settingsFile);
+        QVERIFY(restored.initialize());
+        QVERIFY(restored.registry().activeExtensions().packages().first().enabled);
+        QVERIFY(!restored.registry().activeExtensions().packages().first().executionEnabled);
+        QVERIFY(!restored.registry().themes().packages().at(0).enabled);
+        QVERIFY(restored.registry().themes().packages().at(1).enabled);
     }
 
     void rejectsMissingResource()
