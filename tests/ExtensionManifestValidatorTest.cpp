@@ -644,6 +644,46 @@ private slots:
     }
 
 #ifdef Q_OS_UNIX
+    void uninstallerRejectsPackageDirectorySymlink()
+    {
+        QTemporaryDir extensionsRoot;
+        QTemporaryDir source;
+        QTemporaryDir settings;
+        QTemporaryDir outside;
+        QVERIFY(extensionsRoot.isValid());
+        QVERIFY(source.isValid());
+        QVERIFY(settings.isValid());
+        QVERIFY(outside.isValid());
+
+        const QString sourcePath = QDir(source.path()).filePath(QStringLiteral("link-target-data"));
+        QVERIFY(QDir().mkpath(sourcePath));
+        QVERIFY(writeFile(QDir(sourcePath).filePath(QStringLiteral("filters.txt")), "||ads.example^"));
+        QJsonObject manifest = baseManifest(QStringLiteral("passive"));
+        manifest.insert(QStringLiteral("id"), QStringLiteral("link-target-data"));
+        manifest.insert(QStringLiteral("resources"), QJsonArray{QStringLiteral("filters.txt")});
+        QVERIFY(writeManifest(sourcePath, manifest));
+
+        const QString outsideSentinel = QDir(outside.path()).filePath(QStringLiteral("keep.txt"));
+        QVERIFY(writeFile(outsideSentinel, "must remain untouched"));
+        const QString settingsPath = QDir(settings.path()).filePath(QStringLiteral("settings.ini"));
+        ExtensionManagerService service(extensionsRoot.path(), settingsPath);
+        QVERIFY(service.initialize());
+        QString error;
+        QVERIFY2(service.installPackage(sourcePath, &error), qPrintable(error));
+
+        const QString installedPath =
+            QDir(extensionsRoot.path()).filePath(QStringLiteral("passive/link-target-data"));
+        QVERIFY(QDir(installedPath).removeRecursively());
+        QVERIFY(QFile::link(outside.path(), installedPath));
+        QVERIFY(QFileInfo(installedPath).isSymLink());
+
+        QVERIFY(!service.uninstallPackage(QStringLiteral("passive"),
+                                          QStringLiteral("link-target-data"), &error));
+        QVERIFY(error.contains(QStringLiteral("unsafe")));
+        QVERIFY(QFileInfo(outsideSentinel).isFile());
+        QCOMPARE(service.registry().passivePackages().packages().size(), 1);
+    }
+
     void installerRejectsUnreferencedSymbolicLinks()
     {
         QTemporaryDir extensionsRoot;
