@@ -1,10 +1,14 @@
 # LightBrowser add-on resources
 
-This directory contains two deliberately separate categories:
+LightBrowser uses four separate add-on categories:
 
-- `language/` — passive language packs, selected through LightBrowser language settings. They are not functional extensions and receive no browser permissions.
-- Other feature directories (for example `adblock/`) — functional extensions/modules that may use the versioned, permission-aware LightBrowser extension API.
+- `language/<locale>/` — passive translation resources loaded by the localization subsystem. No website permissions or executable extension code.
+- `passive/<package>/` — data-only resources such as filter lists, dictionaries, and domain lists. Contents are validated and never executed.
+- `active/<extension>/` — functional JavaScript extensions using the versioned, permission-aware LightBrowser API.
+- `theme/<theme>/` — declarative appearance packages containing metadata, palettes, stylesheets, and assets. No arbitrary scripts or website permissions.
 
-The JavaScript extension manager must not treat `language/` as an extension search path.
+The ordinary JavaScript extension manager scans only `active/`. It must not scan or execute packages from `language/`, `passive/`, or `theme/`.
 
-See [the extension authoring and security model](../docs/EXTENSIONS.md) and [localization design](../docs/LOCALIZATION.md). These packages are resources/modules, not native C++ plugins.
+Ad blocking is split by responsibility: active integration belongs in `active/adblock/`; filter data belongs in `passive/adblock/`. The active module consumes validated data and connects to a narrow browser-core filtering capability.
+
+See [the extension authoring and security model](../docs/EXTENSIONS.md) and [localization design](../docs/LOCALIZATION.md). Add-on packages are resources/modules, not native C++ plugins.
