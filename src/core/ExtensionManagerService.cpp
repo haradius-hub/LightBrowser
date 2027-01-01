@@ -71,7 +71,7 @@ bool copyPackageContents(const QString &sourcePath, const QString &destinationPa
         }
         if (entry.size() < 0 || totalBytes > MaxPackageBytes - entry.size()) {
             if (error)
-                *error = QStringLiteral("Package exceeds the import size or file-count limit");
+                *error = QStringLiteral("Package exceeds the 100 MiB import size limit");
             return false;
         }
         totalBytes += entry.size();
