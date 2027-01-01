@@ -22,7 +22,7 @@ action opens this location. Use the Extension manager's **Install package...** a
 folder. The installer validates the manifest, copies the package to a staging
 directory, rejects symlinks and unsupported entries, enforces size/count/depth
 limits, re-validates the copied package, and atomically places it in the correct
-category. Newly installed packages remain disabled. Manual copying into the
+category. Newly installed packages remain disabled. The manager can also uninstall a selected package after it has been disabled; it clears the saved activation preference and checks the package path before removing its files. Manual copying into the
 matching category is also possible, followed by a browser restart.
 
 There is not yet an online catalogue, signature verification, or automatic
