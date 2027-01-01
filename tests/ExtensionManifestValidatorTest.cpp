@@ -160,6 +160,20 @@ private slots:
         QVERIFY(error.contains(QStringLiteral("UTF-8")));
     }
 
+    void acceptsValidUtf8ManifestText()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "catalogue"));
+        QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("name"), QStringLiteral("Čeština – český překlad"));
+        QVERIFY(writeManifest(package.path(), manifest));
+
+        QString error;
+        QVERIFY2(ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error), qPrintable(error));
+    }
+
     void rejectsMalformedUtf8Sequences()
     {
         const QList<QByteArray> malformedSequences{
