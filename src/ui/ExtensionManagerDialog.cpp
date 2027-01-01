@@ -3,10 +3,13 @@
 
 #include "../core/ExtensionManagerService.h"
 
+#include <QDesktopServices>
+#include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace
@@ -35,6 +38,15 @@ ExtensionManagerDialog::ExtensionManagerDialog(ExtensionManagerService &service,
     packages_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     packages_->setRootIsDecorated(true);
     layout->addWidget(packages_);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    auto *openFolder = buttons->addButton(tr("Open extensions folder"),
+                                          QDialogButtonBox::ActionRole);
+    connect(openFolder, &QPushButton::clicked, this, [this] {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(service_.extensionsRoot()));
+    });
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(buttons);
 
     connect(packages_, &QTreeWidget::itemChanged,
             this, &ExtensionManagerDialog::handleItemChanged);
