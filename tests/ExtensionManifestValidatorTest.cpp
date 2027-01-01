@@ -939,9 +939,9 @@ private slots:
         const QString firstPath = QDir(directory.path()).filePath(QStringLiteral("first.txt"));
         const QString secondPath = QDir(directory.path()).filePath(QStringLiteral("second.txt"));
         const QString invalidPath = QDir(directory.path()).filePath(QStringLiteral("invalid.txt"));
-        QVERIFY(writeFile(firstPath, "||ads-one.example^\\n"));
-        QVERIFY(writeFile(secondPath, "||ads-two.example^\\n"));
-        QVERIFY(writeFile(invalidPath, "||unsupported/path^\\n"));
+        QVERIFY(writeFile(firstPath, "||ads-one.example^\n"));
+        QVERIFY(writeFile(secondPath, "||ads-two.example^\n"));
+        QVERIFY(writeFile(invalidPath, "||unsupported/path^\n"));
 
         AdBlockRequestInterceptor interceptor;
         QString error;
