@@ -12,6 +12,8 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets Test LinguistT
 qt_add_executable(LightBrowser
     src/main.cpp
     src/core/AbstractWebView.h
+    src/core/AdBlockFilterList.h
+    src/core/AdBlockFilterList.cpp
     src/core/ExtensionManifestValidator.h
     src/core/ExtensionManifestValidator.cpp
     src/core/ExtensionLoader.h
@@ -50,6 +52,8 @@ include(CTest)
 if(BUILD_TESTING)
     qt_add_executable(ExtensionManifestValidatorTest
         tests/ExtensionManifestValidatorTest.cpp
+        src/core/AdBlockFilterList.h
+        src/core/AdBlockFilterList.cpp
         src/core/ExtensionManifestValidator.h
         src/core/ExtensionManifestValidator.cpp
         src/core/ExtensionLoader.h
