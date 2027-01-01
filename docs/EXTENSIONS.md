@@ -137,3 +137,16 @@ The extension host talks to the browser core, never directly to renderer-specifi
 ## Current implementation status
 
 `ExtensionManifestValidator` is implemented in `src/core/ExtensionManifestValidator.{h,cpp}` and included in the CMake target. It validates the package category, common manifest fields, SemVer-like version syntax, required type-specific fields, referenced resources and package-root containment. It does not execute scripts, install packages, verify signatures or grant permissions. It is an initial validation component, not yet the complete `ExtensionLoader` or a production-ready trust boundary.
+
+## AdBlock network integration
+
+For the Qt WebEngine backend, actual request blocking belongs in the browser's network-request path, using Qt WebEngine's `QWebEngineUrlRequestInterceptor` attached to the appropriate `QWebEngineProfile`. This allows a request to be blocked before it is sent, rather than relying only on cosmetic page modifications after content has loaded.
+
+The planned design separates:
+
+- Passive filter data: parsed as bounded, validated rules; never executed as code.
+- Core filtering service: owns rule evaluation, allow/exception precedence, first-party context and update state.
+- Qt WebEngine adapter: translates request metadata into the common filtering request and applies block/allow decisions through the engine API.
+- Active AdBlock extension: provides user-facing controls and settings, but does not directly control the network stack.
+
+Profile scope matters: an interceptor must be registered against the intended profile, not accidentally installed globally on a shared default profile. Per-profile rules, private/incognito behavior, exception handling and safe filter-list updates must be tested. The WebKit and Gecko adapters will need equivalent engine-specific network interception capabilities; the extension API must not expose those native APIs directly.
