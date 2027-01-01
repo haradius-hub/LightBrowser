@@ -107,7 +107,7 @@ AdBlock filter lists remain data-only packages under `extensions/passive/adblock
 
 ## ExtensionLoader and managers
 
-`ExtensionLoader` is the discovery and validation component, not a universal code executor. Its current implementation scans the four category roots, validates packages, reports invalid packages without aborting the whole scan, rejects duplicate package IDs and returns package metadata. It does not yet dispatch to separate managers:
+`ExtensionLoader` is the discovery and validation component, not a universal code executor. Its implementation scans the four category roots, validates packages, reports invalid packages without aborting the whole scan, rejects duplicate package IDs and returns package metadata. `ExtensionManagerRegistry` then dispatches validated metadata to four separate managers (`LanguageManager`, `PassivePackageManager`, `ThemeManager`, `ActiveExtensionManager`). The managers keep category-specific package collections and reject packages of the wrong type or duplicate IDs.
 
 1. Discover package directories only in the four configured category roots.
 2. Parse and validate `manifest.json` against the schema for its declared `type`.
@@ -136,7 +136,7 @@ The extension host talks to the browser core, never directly to renderer-specifi
 
 ## Current implementation status
 
-`ExtensionManifestValidator` and the non-executing `ExtensionLoader` are implemented in `src/core/`. The loader discovers packages under the four category directories, validates them, returns metadata and collects per-package errors. It never evaluates JavaScript. It does not yet install packages, verify signatures, grant permissions or dispatch to dedicated managers. It remains an initial discovery layer, not a production-ready trust boundary.
+`ExtensionManifestValidator`, the non-executing `ExtensionLoader`, and the four category-specific package managers are implemented in `src/core/`. The loader discovers and validates packages; `ExtensionManagerRegistry` dispatches their metadata to the matching manager. Active extensions remain disabled and no JavaScript is executed. Installation, signature verification, permission approval, sandboxed execution and runtime lifecycle management are not implemented. This is still an initial package-management layer, not a production-ready trust boundary.
 
 ## AdBlock network integration
 
