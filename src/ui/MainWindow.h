@@ -5,10 +5,14 @@
 #include "../core/ExtensionManagerService.h"
 
 #include <QMainWindow>
+#include <QTranslator>
 #include <memory>
 #include <vector>
 
+class QAction;
 class QLineEdit;
+class QMenu;
+class QToolBar;
 class QStackedWidget;
 class QTabBar;
 class QToolButton;
@@ -27,6 +31,8 @@ private:
     void navigate();
     void updateNavigationState();
     int currentIndex() const;
+    void setLanguage(const QString &locale);
+    void retranslateUi();
 
     QTabBar *tabs_;
     QStackedWidget *pages_;
@@ -35,4 +41,14 @@ private:
     QToolButton *forwardButton_;
     std::vector<std::unique_ptr<AbstractWebView>> views_;
     std::unique_ptr<ExtensionManagerService> extensionService_;
+    QTranslator translator_;
+    QMenu *extensionsMenu_ = nullptr;
+    QMenu *languageMenu_ = nullptr;
+    QToolBar *navigationToolbar_ = nullptr;
+    QAction *manageExtensionsAction_ = nullptr;
+    QAction *englishAction_ = nullptr;
+    QAction *czechAction_ = nullptr;
+    QAction *newTabAction_ = nullptr;
+    QAction *closeTabAction_ = nullptr;
+    QAction *reloadAction_ = nullptr;
 };
