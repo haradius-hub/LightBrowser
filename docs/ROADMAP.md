@@ -18,7 +18,7 @@
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
 - [ ] Complete and verify automated application/unit tests (initial Qt Test/CTest cases for the manifest validator have been added; CI execution is still pending).
 - [ ] Implement ExtensionLoader and complete strict per-type manifest validation (the first C++ validator exists; duplicate-key/UTF-8 hardening and broader schema coverage remain).
-- [ ] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch.
+- [x] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch (initial in-memory package registry).
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
@@ -26,6 +26,9 @@
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
+- [x] Add type-aware package activation state: multiple active extensions, one selected theme, one selected language, all disabled on discovery.
+- [ ] Persist activation choices, expose per-package switches in the add-on manager UI, and apply language/theme selection at runtime.
+- [ ] Design and implement the optional Light AI assistant as a separately switchable active extension with explicit page-context consent and local/remote provider support.
 - [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
