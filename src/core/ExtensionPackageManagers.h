@@ -10,7 +10,7 @@
 struct ManagedExtensionPackage
 {
     ExtensionPackageInfo package;
-    bool enabled = false;
+    bool executionEnabled = false;
 };
 
 class ExtensionPackageManager
