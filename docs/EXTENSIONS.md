@@ -1,19 +1,50 @@
-# Extensions: authoring and security
+# Add-on categories: authoring and security
 
-## Two separate add-on categories
+LightBrowser separates add-ons into four top-level categories. The category determines how a package is loaded, what it may contain, and which permissions it can receive.
 
-LightBrowser keeps language resources in the same top-level add-on area for discoverability, but deliberately separates them from functional extensions:
+## Directory layout
 
-- `extensions/language/<locale>/` — translation catalogues and locale metadata. These are passive resource packs loaded by the browser's localization subsystem. They are **not** JavaScript extensions, do not use the extension manifest, and receive no browser or website permissions.
-- `extensions/<feature>/` — functional extensions/modules such as AdBlock. These may use the versioned extension API, but only with explicit, narrowly scoped permissions.
+```text
+extensions/
+├── language/
+│   └── <locale>/       # passive translation resources
+├── passive/
+│   └── <package>/      # data-only resources, lists and rule sets
+├── active/
+│   └── <extension>/    # executable JavaScript extensions
+└── theme/
+    └── <theme>/        # appearance resources and theme metadata
+```
 
-The extension manager must not scan `extensions/language/` as an ordinary extension directory. Language packs are selected and managed through the browser's language settings. See [LOCALIZATION.md](LOCALIZATION.md).
+### `extensions/language/<locale>/`
+
+Translation catalogues and locale metadata loaded by the localization subsystem. Language packs are not functional extensions, do not use the JavaScript extension manifest, and receive no browser or website permissions. The JavaScript extension manager must never scan this directory.
+
+### `extensions/passive/<package>/`
+
+Data-only packages such as filter lists, domain lists, dictionaries, and other resources consumed by browser features. Passive packages must not contain executable scripts, native binaries, startup hooks, or extension entry points. Their contents and metadata still require validation; data-only does not mean trusted.
+
+### `extensions/active/<extension>/`
+
+Functional JavaScript extensions. These may use the versioned LightBrowser extension API, but only with explicit, narrowly scoped permissions. The manager scans only this category for ordinary executable extensions.
+
+### `extensions/theme/<theme>/`
+
+Appearance packages containing theme metadata, palettes, stylesheets, and image/icon assets. Themes must not be treated as ordinary JavaScript extensions. The initial theme format should be declarative and data-only; no arbitrary script execution or website permissions. Theme assets and CSS must be validated and constrained to the browser UI.
+
+## Ad blocker example
+
+The ad-blocking feature is split by responsibility:
+- `extensions/active/adblock/` — optional active integration/module that connects filter data to the browser-core filtering capability.
+- `extensions/passive/adblock/` — filter lists and other data-only rule resources.
+
+The active module must not execute filter-list contents as code. Network filtering must be implemented through a narrow browser-core capability exposed by each rendering adapter. Do not rely solely on cosmetic page scripts, and do not let filter rules disable TLS validation or bypass browser security boundaries. Third-party filter lists need source attribution and licence review.
 
 ## Goal
 
 Functional extensions should be straightforward for ordinary developers to write, inspect, package, and share. The same extension package should work with every LightBrowser engine that supports the APIs it requests.
 
-## Initial authoring format
+## Initial active-extension authoring format
 
 Use a small folder containing:
 - `manifest.json` — name, version, entry points, minimum LightBrowser extension API version, and requested permissions;
@@ -67,6 +98,7 @@ The names above describe the intended API shape, not an already implemented API.
 - Extensions must not be able to disable TLS checks, alter browser security policy, or access passwords/cookies unless a narrowly scoped, explicit permission is designed and approved.
 - Provide per-extension disable, remove, permission review, and diagnostic logging.
 - A crash or failure in an extension must not take down the browser core.
+- Never execute content from `language/`, `passive/`, or `theme/` as extension code.
 
 ## Engine neutrality
 
