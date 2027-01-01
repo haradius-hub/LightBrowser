@@ -17,9 +17,9 @@ It rejects wildcard, path, exception, cosmetic, scriptlet, regular-expression, a
 
 This is not yet a full EasyList/Adblock Plus implementation. Filter-list compatibility must be expanded deliberately, with parser tests for every supported rule type.
 
-## Request interception foundation
+## Integrated request blocking
 
-A Qt WebEngine request-interceptor class now wraps the bounded filter parser. It defaults to disabled, exposes an explicit enable state, and blocks only URLs matched by the parser. Its unit test checks disabled-by-default behavior, matching requests, unrelated requests, and immediate disablement. The interceptor is not yet attached to the live browser profile and no filter packages are loaded automatically, so this is not yet user-visible ad blocking.
+The interceptor is attached to Qt WebEngine's default profile. The Privacy menu exposes a persistent Block ads switch. On startup and after closing the extension manager, the browser revalidates enabled passive packages and loads their `.txt` resources as filter lists. Multiple lists are supported; replacement is atomic, and any invalid list leaves the previous active rules intact. Blocking remains off unless the user enables it and at least one enabled passive package provides a supported list. The parser still supports only hosts entries and exact `||domain^` rules—not full EasyList syntax.
 
 ## Remaining integration
 
