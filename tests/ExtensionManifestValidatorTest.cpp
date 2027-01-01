@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <QSettings>
 #include <QtTest>
 
 class ExtensionManifestValidatorTest : public QObject
@@ -606,24 +607,40 @@ private slots:
                          QJsonArray{QStringLiteral("filters.txt")});
         QVERIFY(writeManifest(sourcePath, manifest));
 
-        ExtensionManagerService service(
-            extensionsRoot.path(),
-            QDir(settings.path()).filePath(QStringLiteral("settings.ini")));
-        QVERIFY(service.initialize());
+        const QString settingsPath =
+            QDir(settings.path()).filePath(QStringLiteral("settings.ini"));
+        {
+            QSettings staleSettings(settingsPath, QSettings::IniFormat);
+            staleSettings.beginGroup(QStringLiteral("extensions/passive"));
+            staleSettings.setValue(QStringLiteral("filter-data"), true);
+            staleSettings.endGroup();
+            staleSettings.sync();
+            QCOMPARE(staleSettings.status(), QSettings::NoError);
+        }
 
-        QString error;
-        QVERIFY2(service.installPackage(sourcePath, &error), qPrintable(error));
-        QCOMPARE(service.registry().passivePackages().packages().size(), 1);
-        const ManagedExtensionPackage installed =
-            service.registry().passivePackages().packages().first();
-        QCOMPARE(installed.package.id, QStringLiteral("filter-data"));
-        QVERIFY(!installed.enabled);
-        QVERIFY(QFileInfo(QDir(extensionsRoot.path()).filePath(
-                              QStringLiteral("passive/filter-data/filters.txt"))).isFile());
+        {
+            ExtensionManagerService service(extensionsRoot.path(), settingsPath);
+            QVERIFY(service.initialize());
 
-        QVERIFY(!service.installPackage(sourcePath, &error));
-        QVERIFY(error.contains(QStringLiteral("already installed")));
-        QCOMPARE(service.registry().passivePackages().packages().size(), 1);
+            QString error;
+            QVERIFY2(service.installPackage(sourcePath, &error), qPrintable(error));
+            QCOMPARE(service.registry().passivePackages().packages().size(), 1);
+            const ManagedExtensionPackage installed =
+                service.registry().passivePackages().packages().first();
+            QCOMPARE(installed.package.id, QStringLiteral("filter-data"));
+            QVERIFY(!installed.enabled);
+            QVERIFY(QFileInfo(QDir(extensionsRoot.path()).filePath(
+                                  QStringLiteral("passive/filter-data/filters.txt"))).isFile());
+
+            QVERIFY(!service.installPackage(sourcePath, &error));
+            QVERIFY(error.contains(QStringLiteral("already installed")));
+            QCOMPARE(service.registry().passivePackages().packages().size(), 1);
+        }
+
+        ExtensionManagerService restored(extensionsRoot.path(), settingsPath);
+        QVERIFY(restored.initialize());
+        QCOMPARE(restored.registry().passivePackages().packages().size(), 1);
+        QVERIFY(!restored.registry().passivePackages().packages().first().enabled);
     }
 
 #ifdef Q_OS_UNIX
