@@ -30,7 +30,7 @@ extensions/language/czelang/
 └── lightbrowser_cs_CZ.qm
 ```
 
-The `.ts` source belongs in the source repository; the compiled `.qm` is generated from it during the build/release process. Do not commit generated files unless the project later chooses to distribute language packs independently from application releases.
+The `.ts` source belongs in the source repository; the compiled `.qm` is generated from it during the build/release process. Do not commit generated files unless the project later chooses to distribute language packs independently from application releases. Discovery currently requires the compiled `.qm` to exist; the Czech package is therefore a metadata/source placeholder until its translation catalogue is generated. Runtime translation switching and language-pack installation through the package-folder installer are not implemented yet.
 
 ## Metadata fields
 
