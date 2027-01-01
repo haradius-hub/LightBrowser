@@ -61,7 +61,7 @@ bool ExtensionLoader::validateLanguagePackage(const QString &packagePath,
         || metadata.value(QStringLiteral("name")).toString().trimmed().isEmpty()
         || metadata.value(QStringLiteral("native_name")).toString().trimmed().isEmpty()
         || !safeCatalogue)
-        return fail(QStringLiteral("Invalid language metadata or catalogue"));
+        return fail(QStringLiteral("invalid language metadata or catalogue"));
 
     ExtensionPackageInfo validated;
     validated.id = packageInfo.fileName();
