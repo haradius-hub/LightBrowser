@@ -7,6 +7,8 @@
 #include <QFileInfo>
 #include <QSettings>
 
+#include <utility>
+
 ExtensionManagerService::ExtensionManagerService(QString extensionsRoot,
                                                  QString settingsFile)
     : extensionsRoot_(std::move(extensionsRoot)),
