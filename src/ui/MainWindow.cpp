@@ -3,6 +3,10 @@
 
 #include "../core/RenderFactory.h"
 
+#include <QDebug>
+#include <QDir>
+#include <QStandardPaths>
+
 #include <QAction>
 #include <QKeySequence>
 #include <QLineEdit>
@@ -23,6 +27,23 @@ MainWindow::MainWindow(QWidget *parent)
 {
     setWindowTitle("LightBrowser");
     resize(1200, 800);
+
+    const QString appDataPath =
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString configPath =
+        QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if (appDataPath.isEmpty() || configPath.isEmpty()
+        || !QDir().mkpath(configPath)) {
+        qWarning() << "LightBrowser: extension storage paths are unavailable";
+    } else {
+        extensionService_ = std::make_unique<ExtensionManagerService>(
+            QDir(appDataPath).filePath(QStringLiteral("extensions")),
+            QDir(configPath).filePath(QStringLiteral("settings.ini")));
+        if (!extensionService_->initialize())
+            qWarning() << "LightBrowser: extension service initialization failed";
+        for (const QString &error : extensionService_->errors())
+            qWarning() << "LightBrowser extension:" << error;
+    }
 
     tabs_->setDocumentMode(true);
     tabs_->setTabsClosable(true);
