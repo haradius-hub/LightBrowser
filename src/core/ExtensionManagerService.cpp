@@ -23,12 +23,24 @@ constexpr qint64 MaxPackageBytes = 100 * 1024 * 1024;
 constexpr int MaxPackageFiles = 10000;
 
 bool copyPackageContents(const QString &sourcePath, const QString &destinationPath,
-                         qint64 &totalBytes, int &fileCount, QString *error)
+                         qint64 &totalBytes, int &entryCount, QString *error,
+                         int depth = 0)
 {
+    if (depth > 32) {
+        if (error)
+            *error = QStringLiteral("Package directory nesting exceeds 32 levels");
+        return false;
+    }
+
     const QFileInfoList entries = QDir(sourcePath).entryInfoList(
         QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System,
         QDir::Name);
     for (const QFileInfo &entry : entries) {
+        if (++entryCount > MaxPackageFiles) {
+            if (error)
+                *error = QStringLiteral("Package exceeds the import entry-count limit");
+            return false;
+        }
         if (entry.isSymLink()) {
             if (error)
                 *error = QStringLiteral("Package contains a symbolic link: %1")
@@ -46,7 +58,7 @@ bool copyPackageContents(const QString &sourcePath, const QString &destinationPa
                 return false;
             }
             if (!copyPackageContents(entry.filePath(), destination,
-                                     totalBytes, fileCount, error))
+                                     totalBytes, entryCount, error, depth + 1))
                 return false;
             continue;
         }
@@ -57,8 +69,7 @@ bool copyPackageContents(const QString &sourcePath, const QString &destinationPa
                              .arg(entry.fileName());
             return false;
         }
-        if (++fileCount > MaxPackageFiles
-            || entry.size() < 0 || totalBytes > MaxPackageBytes - entry.size()) {
+        if (entry.size() < 0 || totalBytes > MaxPackageBytes - entry.size()) {
             if (error)
                 *error = QStringLiteral("Package exceeds the import size or file-count limit");
             return false;
@@ -237,9 +248,9 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
         return failInstall(QStringLiteral("Could not create a temporary installation directory"));
 
     qint64 totalBytes = 0;
-    int fileCount = 0;
+    int entryCount = 0;
     if (!copyPackageContents(sourceInfo.canonicalFilePath(), staging.path(),
-                             totalBytes, fileCount, &validationError))
+                             totalBytes, entryCount, &validationError))
         return failInstall(validationError);
 
     QJsonObject stagedManifest;
