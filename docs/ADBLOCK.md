@@ -9,7 +9,7 @@ The filter engine is built into browser-core code and does not execute third-par
 ## Initial parser scope
 
 The first parser intentionally supports only:
-- hosts-file entries mapped to `0.0.0.0`, `127.0.0.1`, `::`, or `::1`;
+- hosts-file entries mapped to `0.0.0.0`, `127.0.0.1`, `::`, or `::1`, including multiple aliases and trailing comments on one line;
 - exact-domain Adblock Plus rules in the form `||example.com^`;
 - matching the listed domain and its subdomains for HTTP and HTTPS requests.
 
