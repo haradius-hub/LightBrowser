@@ -159,6 +159,31 @@ private slots:
         QVERIFY(error.contains(QStringLiteral("UTF-8")));
     }
 
+    void rejectsMalformedUtf8Sequences()
+    {
+        const QList<QByteArray> malformedSequences{
+            QByteArray::fromHex("c0af"),       // Overlong encoding.
+            QByteArray::fromHex("eda080"),     // UTF-16 surrogate.
+            QByteArray::fromHex("f4908080"),   // Above U+10FFFF.
+            QByteArray::fromHex("e282"),       // Truncated sequence.
+            QByteArray::fromHex("e228a1")      // Invalid continuation byte.
+        };
+
+        for (const QByteArray &sequence : malformedSequences) {
+            QTemporaryDir package;
+            QVERIFY(package.isValid());
+            const QByteArray manifest = QByteArray(R"({"manifest_version":1,"name":")")
+                + sequence + QByteArray(R"(","id":"utf8-test","version":"1.0.0","author":"test","description":"test","type":"language","strings":"strings.qm"})");
+            QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), manifest));
+            QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "catalogue"));
+
+            QString error;
+            QVERIFY(!ExtensionManifestValidator::validatePackage(
+                package.path(), QStringLiteral("language"), &error));
+            QVERIFY2(error.contains(QStringLiteral("UTF-8")), qPrintable(error));
+        }
+    }
+
     void rejectsDuplicateTopLevelKeys()
     {
         QTemporaryDir package;
