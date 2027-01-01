@@ -73,5 +73,7 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"
-          & ".\build\ExtensionManifestValidatorTest.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ".\build\ExtensionManifestValidatorTest.exe" -o test-results.txt,txt
+          $testExitCode = $LASTEXITCODE
+          if (Test-Path test-results.txt) { Get-Content test-results.txt }
+          if ($testExitCode -ne 0) { exit $testExitCode }
