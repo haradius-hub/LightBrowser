@@ -5,7 +5,7 @@ Notable user-facing changes are recorded here. Entries describe committed change
 ## Unreleased
 
 - Added safe package removal from the extension manager; enabled packages must be disabled first and their saved activation state is cleared.
-- Added uninstall lifecycle tests, including persisted-state cleanup.
+- Added uninstall lifecycle tests, including persisted-state cleanup and rejection of package-directory symlink substitution.
 
 - Added a local package-folder installer with staging, re-validation, atomic placement, symlink rejection, and import limits.
 - Added tests for successful installation, disabled-by-default state, and duplicate package rejection.
