@@ -2,9 +2,7 @@
 #include "AdBlockFilterList.h"
 
 #include <QFile>
-#include <QHostAddress>
 #include <QRegularExpression>
-#include <QTextStream>
 
 namespace
 {
@@ -91,9 +89,11 @@ bool AdBlockFilterList::load(const QString &filePath, QString *error)
                                                   Qt::SkipEmptyParts);
             if (fields.size() < 2)
                 return fail(QStringLiteral("Unsupported filter syntax on line %1").arg(lineNumber));
-            QHostAddress address;
-            if (!address.setAddress(fields.first())
-                || !(address.isNull() || address.isLoopback()))
+            const QString address = fields.first();
+            if (address != QStringLiteral("0.0.0.0")
+                && address != QStringLiteral("127.0.0.1")
+                && address != QStringLiteral("::")
+                && address != QStringLiteral("::1"))
                 return fail(QStringLiteral("Invalid hosts-file address on line %1").arg(lineNumber));
             domain = fields.at(1);
             if (domain.startsWith(QLatin1Char('#')))
