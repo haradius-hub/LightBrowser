@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AdBlockRequestInterceptor.h"
 #include <QWebEngineUrlRequestInfo>
+#include <QReadLocker>
+#include <QWriteLocker>
 #include <utility>
 
 AdBlockRequestInterceptor::AdBlockRequestInterceptor(QObject *parent)
@@ -22,7 +24,7 @@ bool AdBlockRequestInterceptor::loadFilterLists(const QStringList &filePaths,
         }
         candidates.append(std::move(candidate));
     }
-    filters_ = std::move(candidates);
+    {\n        QWriteLocker locker(&lock_);\n        filters_ = std::move(candidates);\n    }
     if (error)
         error->clear();
     return true;
