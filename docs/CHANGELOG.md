@@ -4,6 +4,9 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 ## Unreleased
 
+- Added a local package-folder installer with staging, re-validation, atomic placement, symlink rejection, and import limits.
+- Added tests for successful installation, disabled-by-default state, and duplicate package rejection.
+
 - Reject symbolic-link package roots and test the manifest size limit.
 
 - Hardened add-on manifest validation with strict UTF-8 checks, duplicate-key rejection, and safer resource-path validation.
