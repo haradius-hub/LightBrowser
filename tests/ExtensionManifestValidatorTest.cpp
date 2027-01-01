@@ -48,7 +48,9 @@ private slots:
         QVERIFY(package.isValid());
         QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")),
                           QByteArray("test-catalogue")));
-        QVERIFY(writeManifest(package.path(), baseManifest(QStringLiteral("language"))));
+        QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("strings"), QStringLiteral("strings.qm"));
+        QVERIFY(writeManifest(package.path(), manifest));
 
         QString error;
         QVERIFY2(ExtensionManifestValidator::validatePackage(
