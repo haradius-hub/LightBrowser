@@ -268,6 +268,15 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
         return failInstall(QStringLiteral("An installation directory already exists for package: %1")
                                .arg(id));
 
+    // A package ID may have stale preferences from an older installation.
+    // Always persist the safe disabled default before making the package visible.
+    settings_->beginGroup(QStringLiteral("extensions/%1").arg(category));
+    settings_->setValue(id, false);
+    settings_->endGroup();
+    settings_->sync();
+    if (settings_->status() != QSettings::NoError)
+        return failInstall(QStringLiteral("Could not persist the disabled-by-default installation state"));
+
     const QString stagingName = QFileInfo(staging.path()).fileName();
     if (!QDir(categoryPath).rename(stagingName, id))
         return failInstall(QStringLiteral("Could not atomically place the validated package"));
