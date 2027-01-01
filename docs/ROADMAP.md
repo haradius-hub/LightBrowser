@@ -28,8 +28,8 @@
 - [x] Generate the Czech (`cs-CZ`) `.qm` catalogue from Qt Linguist `.ts` source and embed it in the application resources.
 - [x] Implement runtime English/Czech translation switching through `QTranslator`, with the selection persisted in `QSettings`.
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
-- [ ] Integrate the bounded data-only ad-block filter parser with validated, enabled passive packages and the Qt WebEngine request interceptor.
-- [ ] Add a user-visible AdBlock switch and status, with active integration under `extensions/active/adblock/` and filter data under `extensions/passive/adblock/`.
+- [x] Integrate the bounded data-only ad-block filter parser with validated, enabled passive packages and the Qt WebEngine request interceptor.
+- [x] Add a persistent user-visible Privacy → Block ads switch. The built-in browser capability does not execute extension JavaScript; filter data is loaded only from enabled passive packages.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
 - [x] Add type-aware package activation state: multiple active extensions, one selected theme, one selected language, all disabled on discovery.
 - [x] Persist activation choices through QSettings.
