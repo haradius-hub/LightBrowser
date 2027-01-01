@@ -102,6 +102,19 @@ private slots:
         QVERIFY(error.contains(QStringLiteral("permission"), Qt::CaseInsensitive));
     }
 
+    void rejectsInvalidUtf8()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        const QByteArray invalidJson = QByteArray("{\\"manifest_version\\":1,\\"name\\":\\"") + char(0xFF) + QByteArray("\\"}");
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("manifest.json")), invalidJson));
+
+        QString error;
+        QVERIFY(!ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error));
+        QVERIFY(error.contains(QStringLiteral("UTF-8")));
+    }
+
     void rejectsMissingResource()
     {
         QTemporaryDir package;
