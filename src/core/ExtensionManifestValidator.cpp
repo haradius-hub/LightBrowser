@@ -94,19 +94,21 @@ bool safeResourcePath(const QString &rootPath, const QString &relativePath,
         }
     }
 
-    const QString root = QFileInfo(rootPath).canonicalFilePath();
+    const QString root = QDir::fromNativeSeparators(
+        QFileInfo(rootPath).canonicalFilePath());
     QString current = root;
     for (const QString &part : parts) {
         current = QDir(current).filePath(part);
         if (QFileInfo(current).isSymLink())
             return fail(error, QStringLiteral("Symbolic links are not allowed in package resources: %1").arg(relativePath));
     }
-    const QString target = QFileInfo(QDir(rootPath).filePath(normalizedPath)).canonicalFilePath();
+    const QString target = QDir::fromNativeSeparators(
+        QFileInfo(QDir(rootPath).filePath(normalizedPath)).canonicalFilePath());
     if (root.isEmpty() || target.isEmpty())
         return fail(error, QStringLiteral("Missing resource: %1").arg(relativePath));
 
-    const QString prefix = root.endsWith(QDir::separator())
-        ? root : root + QDir::separator();
+    const QString prefix = root.endsWith(QLatin1Char('/'))
+        ? root : root + QLatin1Char('/');
     #ifdef Q_OS_WIN
     constexpr Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
     #else
