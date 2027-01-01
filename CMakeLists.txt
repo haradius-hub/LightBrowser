@@ -41,6 +41,8 @@ if(BUILD_TESTING)
         tests/ExtensionManifestValidatorTest.cpp
         src/core/ExtensionManifestValidator.h
         src/core/ExtensionManifestValidator.cpp
+        src/core/ExtensionLoader.h
+        src/core/ExtensionLoader.cpp
     )
     target_link_libraries(ExtensionManifestValidatorTest PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME ExtensionManifestValidatorTest COMMAND ExtensionManifestValidatorTest)
