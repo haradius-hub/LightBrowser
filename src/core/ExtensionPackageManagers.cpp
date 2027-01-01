@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ExtensionPackageManagers.h"
+
+bool ExtensionPackageManager::addPackage(const ExtensionPackageInfo &package,
+                                         QString *error)
+{
+    if (package.type != category()) {
+        if (error)
+            *error = QStringLiteral("Package type '%1' cannot be managed by '%2'")
+                         .arg(package.type, category());
+        return false;
+    }
+    if (package.id.trimmed().isEmpty()) {
+        if (error)
+            *error = QStringLiteral("Package id is empty");
+        return false;
+    }
+    if (contains(package.id)) {
+        if (error)
+            *error = QStringLiteral("Duplicate package id: %1").arg(package.id);
+        return false;
+    }
+
+    m_packages.append(ManagedExtensionPackage{package, initialEnabledState()});
+    if (error)
+        error->clear();
+    return true;
+}
+
+bool ExtensionPackageManager::contains(const QString &id) const
+{
+    for (const ManagedExtensionPackage &entry : m_packages) {
+        if (entry.package.id == id)
+            return true;
+    }
+    return false;
+}
+
+ExtensionManagerDispatchResult ExtensionManagerRegistry::dispatch(
+    const ExtensionDiscoveryResult &discovery)
+{
+    ExtensionManagerDispatchResult result;
+    result.errors = discovery.errors;
+
+    for (const ExtensionPackageInfo &package : discovery.packages) {
+        ExtensionPackageManager *manager = nullptr;
+        if (package.type == QStringLiteral("language"))
+            manager = &m_languages;
+        else if (package.type == QStringLiteral("passive"))
+            manager = &m_passive;
+        else if (package.type == QStringLiteral("theme"))
+            manager = &m_themes;
+        else if (package.type == QStringLiteral("active"))
+            manager = &m_active;
+
+        if (!manager) {
+            result.errors.append(QStringLiteral("%1: unsupported package category")
+                                     .arg(package.id));
+            continue;
+        }
+
+        QString error;
+        if (!manager->addPackage(package, &error)) {
+            result.errors.append(QStringLiteral("%1: %2").arg(package.id, error));
+            continue;
+        }
+        ++result.accepted;
+    }
+
+    return result;
+}
