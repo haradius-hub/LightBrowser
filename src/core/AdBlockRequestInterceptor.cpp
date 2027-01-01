@@ -1,21 +1,42 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AdBlockRequestInterceptor.h"
-
 #include <QWebEngineUrlRequestInfo>
+#include <utility>
 
 AdBlockRequestInterceptor::AdBlockRequestInterceptor(QObject *parent)
     : QWebEngineUrlRequestInterceptor(parent)
 {
 }
 
-bool AdBlockRequestInterceptor::loadFilterList(const QString &filePath, QString *error)
+bool AdBlockRequestInterceptor::loadFilterLists(const QStringList &filePaths,
+                                                 QString *error)
 {
-    return filters_.load(filePath, error);
+    QList<AdBlockFilterList> candidates;
+    for (const QString &filePath : filePaths) {
+        AdBlockFilterList candidate;
+        QString localError;
+        if (!candidate.load(filePath, &localError)) {
+            if (error)
+                *error = QStringLiteral("%1: %2").arg(filePath, localError);
+            return false;
+        }
+        candidates.append(std::move(candidate));
+    }
+    filters_ = std::move(candidates);
+    if (error)
+        error->clear();
+    return true;
 }
 
 bool AdBlockRequestInterceptor::shouldBlock(const QUrl &url) const
 {
-    return enabled_ && filters_.isBlocked(url);
+    if (!enabled_)
+        return false;
+    for (const AdBlockFilterList &filters : filters_) {
+        if (filters.isBlocked(url))
+            return true;
+    }
+    return false;
 }
 
 void AdBlockRequestInterceptor::interceptRequest(QWebEngineUrlRequestInfo &info)
