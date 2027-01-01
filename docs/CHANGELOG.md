@@ -34,4 +34,7 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 - Added runtime selection of enabled third-party language packs; catalogues are loaded through owned `QTranslator` instances and the selected package is persisted. Disabling/removing the selected pack falls back to English.
 
-- Added the first data-only ad-block filter parser. It accepts a deliberately limited hosts-file subset and exact-domain `||domain^` rules, rejects unsupported syntax and unsafe destinations, enforces input bounds, and supports subdomain matching. Request interception and UI integration remain pending.
+- Added a data-only AdBlock parser for a deliberately limited hosts-file subset and exact-domain `||domain^` rules. It rejects unsupported syntax and unsafe destinations, enforces input bounds, and supports subdomain matching.
+- Integrated the parser with Qt WebEngine's default-profile request interceptor and a persistent Privacy → Block ads switch. Only explicitly enabled passive packages with an `adblock` / `adblock-*` ID are considered; their manifests are revalidated before `.txt` resources are loaded.
+- Added atomic multi-list replacement and read/write locking for safe access between the UI and WebEngine request threads. Tests cover explicit enablement, multiple lists, and preservation of the previous active rules after a failed reload.
+- Added Czech translations and documented that the first implementation is not yet compatible with the full EasyList/Adblock Plus syntax.
