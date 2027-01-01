@@ -41,5 +41,9 @@
     <message><source>Active extensions</source><translation>Aktivní rozšíření</translation></message>
     <message><source>Themes</source><translation>Motivy</translation></message>
     <message><source>Activation is recorded, but code execution is disabled.</source><translation>Aktivace je uložena, ale spouštění kódu je vypnuto.</translation></message>
+    <message>
+        <source>The selected language catalogue could not be loaded.</source>
+        <translation>Vybraný jazykový katalog se nepodařilo načíst.</translation>
+    </message>
 </context>
 </TS>
