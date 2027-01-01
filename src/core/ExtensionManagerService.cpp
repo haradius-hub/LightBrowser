@@ -302,3 +302,83 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
         error->clear();
     return true;
 }
+
+bool ExtensionManagerService::uninstallPackage(const QString &category,
+                                                const QString &id,
+                                                QString *error)
+{
+    const auto failUninstall = [error](const QString &message) {
+        if (error)
+            *error = message;
+        return false;
+    };
+    if (!initialized_ || !settings_)
+        return failUninstall(QStringLiteral("Extension service is not initialized"));
+
+    ExtensionPackageManager *manager = managerForCategory(category);
+    if (!manager)
+        return failUninstall(QStringLiteral("Unknown extension category: %1").arg(category));
+
+    const ManagedExtensionPackage *selected = nullptr;
+    for (const ManagedExtensionPackage &entry : manager->packages()) {
+        if (entry.package.id == id) {
+            selected = &entry;
+            break;
+        }
+    }
+    if (!selected)
+        return failUninstall(QStringLiteral("Unknown package id: %1").arg(id));
+    if (selected->enabled || selected->executionEnabled)
+        return failUninstall(QStringLiteral("Disable the package before uninstalling it"));
+
+    const QString categoryPath = QDir(extensionsRoot_).filePath(category);
+    const QFileInfo categoryInfo(categoryPath);
+    if (categoryInfo.isSymLink() || !categoryInfo.isDir()
+        || categoryInfo.canonicalFilePath().isEmpty())
+        return failUninstall(QStringLiteral("Package category directory is invalid"));
+
+    const QString packagePath = QDir(categoryPath).filePath(id);
+    const QFileInfo packageInfo(packagePath);
+    if (packageInfo.isSymLink() || !packageInfo.isDir()
+        || packageInfo.canonicalFilePath().isEmpty())
+        return failUninstall(QStringLiteral("Package directory is missing or unsafe"));
+
+    const QString canonicalCategory = QDir::cleanPath(categoryInfo.canonicalFilePath());
+    const QString canonicalPackage = QDir::cleanPath(packageInfo.canonicalFilePath());
+    const QString expectedPackage = QDir::cleanPath(QDir(canonicalCategory).filePath(id));
+    if (canonicalPackage != expectedPackage
+        || QFileInfo(canonicalPackage).fileName() != id
+        || QFileInfo(canonicalPackage).dir().canonicalPath() != canonicalCategory)
+        return failUninstall(QStringLiteral("Package path is outside its expected category directory"));
+
+    // Remove the persisted preference first so a removed package cannot leave
+    // behind a stale activation request that would affect a later reinstall.
+    settings_->beginGroup(QStringLiteral("extensions/%1").arg(category));
+    settings_->remove(id);
+    settings_->endGroup();
+    settings_->sync();
+    if (settings_->status() != QSettings::NoError) {
+        settings_->beginGroup(QStringLiteral("extensions/%1").arg(category));
+        settings_->setValue(id, false);
+        settings_->endGroup();
+        settings_->sync();
+        return failUninstall(QStringLiteral("Could not clear the package activation setting"));
+    }
+
+    if (!QDir(packagePath).removeRecursively()) {
+        settings_->beginGroup(QStringLiteral("extensions/%1").arg(category));
+        settings_->setValue(id, false);
+        settings_->endGroup();
+        settings_->sync();
+        return failUninstall(QStringLiteral("Could not remove the package directory"));
+    }
+
+    QString managerError;
+    if (!manager->removePackage(id, &managerError))
+        return failUninstall(QStringLiteral("Package files were removed, but manager state could not be updated: %1")
+                                 .arg(managerError));
+
+    if (error)
+        error->clear();
+    return true;
+}
