@@ -129,7 +129,7 @@ The package list exposes an explicit enabled/disabled switch for every package. 
 - **Languages:** exclusive selection; enabling a language pack automatically disables the previous one. Disabling it returns to the application default language.
 - **Passive packages:** data-only packages. Their enabled state controls whether a consumer may use their data; they never execute code.
 
-The manager layer now implements these state rules in memory. Persisting the selected states across restarts, connecting them to a visible add-on manager UI, and applying language/theme changes at runtime are follow-up tasks. State changes are type-aware and do not imply that a package has passed trust or permission checks.
+The manager layer implements these state rules and can persist/restore user selections through `QSettings`. Restoring a saved active-extension preference still does not execute JavaScript: permission approval and a sandboxed runtime remain separate prerequisites. Connecting the state to a visible add-on manager UI and applying language/theme changes at runtime are follow-up tasks. State changes are type-aware and do not imply that a package has passed trust or permission checks.
 
 ## Planned AI assistant extension
 
