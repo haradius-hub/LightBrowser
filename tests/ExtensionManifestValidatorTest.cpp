@@ -313,7 +313,7 @@ private slots:
         QCOMPARE(registry.passivePackages().packages().size(), 1);
         QCOMPARE(registry.themes().packages().size(), 1);
         QCOMPARE(registry.activeExtensions().packages().size(), 1);
-        QVERIFY(!registry.activeExtensions().packages().first().enabled);
+        QVERIFY(!registry.activeExtensions().packages().first().executionEnabled);
     }
 
     void rejectsWrongManagerCategoryAndDuplicateIds()
