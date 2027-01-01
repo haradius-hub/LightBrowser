@@ -19,7 +19,7 @@ Use Qt's established translation tooling rather than inventing an executable ext
 - `.qm` files are compiled translation catalogues loaded at runtime through Qt's `QTranslator`.
 - `metadata.json` contains only package metadata (locale, display names, and package format version). It is not an extension manifest and must not contain scripts or permissions.
 
-This keeps translation authoring compatible with Qt Linguist and avoids a custom parser or runtime. The localization subsystem should load only validated catalogue resources from this directory.
+This keeps translation authoring compatible with Qt Linguist and avoids a custom parser or runtime. The localization subsystem should load only validated catalogue resources from this directory. The package discovery layer reads `metadata.json` for language packs (not the JavaScript-extension manifest) and accepts only a safe locale identifier and a real `.qm` file located directly inside the package directory.
 
 A language package should follow this shape:
 
