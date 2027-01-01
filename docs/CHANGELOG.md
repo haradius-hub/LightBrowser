@@ -26,10 +26,8 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 ## Unreleased
 
-- Correct the roadmap line break in the localization milestone list.
-
-## Unreleased
-
 - Added shared validation for passive language-pack metadata so discovery and installation enforce the same locale and `.qm` catalogue rules.
 - Extended the local package-folder installer to accept language packs using `metadata.json`, stage and re-validate their contents, preserve the package directory ID, and install them disabled by default.
 - Added regression coverage for language-pack installation, catalogue placement, duplicate rejection, and disabled state persistence.
+- Added Qt Linguist build integration and the initial Czech `cs-CZ` translation catalogue.
+- Added a Language menu with immediate English/Czech switching through `QTranslator`; the selected language persists in `QSettings` and falls back to English if the embedded Czech catalogue is unavailable.
