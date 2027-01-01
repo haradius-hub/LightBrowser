@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QJsonArray>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -584,6 +585,45 @@ private slots:
         QVERIFY(!restored.registry().activeExtensions().packages().first().executionEnabled);
         QVERIFY(!restored.registry().themes().packages().at(0).enabled);
         QVERIFY(restored.registry().themes().packages().at(1).enabled);
+    }
+
+    void installsValidatedPackageDisabledAndRejectsDuplicate()
+    {
+        QTemporaryDir extensionsRoot;
+        QTemporaryDir source;
+        QTemporaryDir settings;
+        QVERIFY(extensionsRoot.isValid());
+        QVERIFY(source.isValid());
+        QVERIFY(settings.isValid());
+
+        const QString sourcePath = QDir(source.path()).filePath(QStringLiteral("filter-data"));
+        QVERIFY(QDir().mkpath(sourcePath));
+        QVERIFY(writeFile(QDir(sourcePath).filePath(QStringLiteral("filters.txt")),
+                          "||ads.example^"));
+        QJsonObject manifest = baseManifest(QStringLiteral("passive"));
+        manifest.insert(QStringLiteral("id"), QStringLiteral("filter-data"));
+        manifest.insert(QStringLiteral("resources"),
+                         QJsonArray{QStringLiteral("filters.txt")});
+        QVERIFY(writeManifest(sourcePath, manifest));
+
+        ExtensionManagerService service(
+            extensionsRoot.path(),
+            QDir(settings.path()).filePath(QStringLiteral("settings.ini")));
+        QVERIFY(service.initialize());
+
+        QString error;
+        QVERIFY2(service.installPackage(sourcePath, &error), qPrintable(error));
+        QCOMPARE(service.registry().passivePackages().packages().size(), 1);
+        const ManagedExtensionPackage installed =
+            service.registry().passivePackages().packages().first();
+        QCOMPARE(installed.package.id, QStringLiteral("filter-data"));
+        QVERIFY(!installed.enabled);
+        QVERIFY(QFileInfo(QDir(extensionsRoot.path()).filePath(
+                              QStringLiteral("passive/filter-data/filters.txt"))).isFile());
+
+        QVERIFY(!service.installPackage(sourcePath, &error));
+        QVERIFY(error.contains(QStringLiteral("already installed")));
+        QCOMPARE(service.registry().passivePackages().packages().size(), 1);
     }
 
     void rejectsOversizedManifest()
