@@ -301,7 +301,8 @@ bool validateResourceList(const QJsonValue &value, const QString &root,
 
 bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
                                                   const QString &expectedCategory,
-                                                  QString *error)
+                                                  QString *error,
+                                                  QJsonObject *validatedManifest)
 {
     static const QStringList categories{
         QStringLiteral("language"), QStringLiteral("passive"),
@@ -396,6 +397,8 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
             return false;
     }
 
+    if (validatedManifest)
+        *validatedManifest = object;
     if (error)
         error->clear();
     return true;
