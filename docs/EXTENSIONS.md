@@ -107,7 +107,7 @@ AdBlock filter lists remain data-only packages under `extensions/passive/adblock
 
 ## ExtensionLoader and managers
 
-The planned `ExtensionLoader` is a discovery, validation and dispatch component, not a universal code executor:
+`ExtensionLoader` is the discovery and validation component, not a universal code executor. Its current implementation scans the four category roots, validates packages, reports invalid packages without aborting the whole scan, rejects duplicate package IDs and returns package metadata. It does not yet dispatch to separate managers:
 
 1. Discover package directories only in the four configured category roots.
 2. Parse and validate `manifest.json` against the schema for its declared `type`.
@@ -116,7 +116,7 @@ The planned `ExtensionLoader` is a discovery, validation and dispatch component,
 5. Dispatch to exactly one manager: `LanguageManager`, `PassivePackageManager`, `ThemeManager`, or `ActiveExtensionManager`.
 6. Only the active manager may execute extension JavaScript. It checks API version, engine capabilities, package provenance/signatures and user-approved permissions before enabling code.
 
-The first C++ validator now rejects absolute paths, parent traversal (`..`), symlink escapes, missing resources, unsupported manifest versions, invalid IDs/versions and manifests larger than 64 KiB. Canonicalized resource paths must remain inside the package root. The Qt JSON parser does not expose duplicate-key information, so a separate bounded structural scan now rejects duplicate keys in every JSON object, including nested objects and keys that become identical after JSON escape decoding (for example, `name` and `na\\u006de`). Strict UTF-8 validation runs before JSON parsing. The scanner is deliberately limited to key uniqueness; Qt remains responsible for full JSON syntax validation.
+The C++ validator rejects absolute paths, parent traversal (`..`), symlink escapes, missing resources, unsupported manifest versions, invalid IDs/versions and manifests larger than 64 KiB. Canonicalized resource paths must remain inside the package root. A separate bounded structural scan rejects duplicate keys in every JSON object, including nested objects and keys that become identical after JSON escape decoding (for example, `name` and `na\\u006de`). Strict UTF-8 validation runs before JSON parsing. The scanner is deliberately limited to key uniqueness; Qt remains responsible for full JSON syntax validation.
 
 Installing by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves permissions. Unknown permissions are rejected, never silently ignored. The initial validator currently recognizes only `network-filter`; the permission registry must be expanded deliberately alongside the public extension API. Downloaded packages require signed catalogue metadata and verified hashes before installation. Updates must not silently grant new permissions.
 
@@ -136,7 +136,7 @@ The extension host talks to the browser core, never directly to renderer-specifi
 
 ## Current implementation status
 
-`ExtensionManifestValidator` is implemented in `src/core/ExtensionManifestValidator.{h,cpp}` and included in the CMake target. It validates the package category, common manifest fields, SemVer-like version syntax, required type-specific fields, referenced resources and package-root containment. It does not execute scripts, install packages, verify signatures or grant permissions. It is an initial validation component, not yet the complete `ExtensionLoader` or a production-ready trust boundary.
+`ExtensionManifestValidator` and the non-executing `ExtensionLoader` are implemented in `src/core/`. The loader discovers packages under the four category directories, validates them, returns metadata and collects per-package errors. It never evaluates JavaScript. It does not yet install packages, verify signatures, grant permissions or dispatch to dedicated managers. It remains an initial discovery layer, not a production-ready trust boundary.
 
 ## AdBlock network integration
 
