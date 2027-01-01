@@ -1,0 +1,11 @@
+{
+  "manifest_version": 1,
+  "name": "CZE-lang",
+  "id": "czelang",
+  "version": "1.0.0",
+  "author": "LightBrowser contributors",
+  "description": "Český překlad uživatelského rozhraní",
+  "type": "language",
+  "locale": "cs-CZ",
+  "strings": "lightbrowser_cs_CZ.qm"
+}
