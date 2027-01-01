@@ -14,6 +14,8 @@ qt_add_executable(LightBrowser
     src/core/AbstractWebView.h
     src/core/ExtensionManifestValidator.h
     src/core/ExtensionManifestValidator.cpp
+    src/core/ExtensionLoader.h
+    src/core/ExtensionLoader.cpp
     src/core/SyncProvider.h
     src/core/RenderFactory.h
     src/core/RenderFactory.cpp
