@@ -872,6 +872,24 @@ private slots:
         QVERIFY(!filters.isBlocked(QUrl(QStringLiteral("file:///tmp/ads.example"))));
     }
 
+    void loadsMultipleHostsAliasesAndInlineComments()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
+        QVERIFY(writeFile(path,
+            "0.0.0.0 ads.example tracker.example metrics.example # local aliases\\n"
+            "127.0.0.1 pixel.example # another comment\\n"));
+        AdBlockFilterList filters;
+        QString error;
+        QVERIFY2(filters.load(path, &error), qPrintable(error));
+        QCOMPARE(filters.ruleCount(), 4);
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/"))));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://tracker.example/"))));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://metrics.example/"))));
+        QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://pixel.example/"))));
+    }
+
     void rejectsUnsupportedOrUnsafeFilterRules()
     {
         const QList<QByteArray> invalidLists{
