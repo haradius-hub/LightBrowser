@@ -120,6 +120,17 @@ The C++ validator rejects absolute paths, parent traversal (`..`), symlink escap
 
 Installing by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves permissions. Unknown permissions are rejected, never silently ignored. The initial validator currently recognizes only `network-filter`; the permission registry must be expanded deliberately alongside the public extension API. Downloaded packages require signed catalogue metadata and verified hashes before installation. Updates must not silently grant new permissions.
 
+## Package activation and selection
+
+The package list exposes an explicit enabled/disabled switch for every package. Discovery and installation never enable a package automatically.
+
+- **Active extensions:** independent switches; any number may be enabled. Enabling one records the user's activation request, but does not execute JavaScript. Runtime execution remains blocked until permissions are reviewed/approved and a sandboxed host is available.
+- **Themes:** exclusive selection; enabling a theme automatically disables the previously selected theme. Disabling the selected theme returns the browser to its default appearance.
+- **Languages:** exclusive selection; enabling a language pack automatically disables the previous one. Disabling it returns to the application default language.
+- **Passive packages:** data-only packages. Their enabled state controls whether a consumer may use their data; they never execute code.
+
+The manager layer now implements these state rules in memory. Persisting the selected states across restarts, connecting them to a visible add-on manager UI, and applying language/theme changes at runtime are follow-up tasks. State changes are type-aware and do not imply that a package has passed trust or permission checks.
+
 ## Active extension security
 
 - Use least privilege and explain permissions in plain language.
