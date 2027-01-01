@@ -857,8 +857,8 @@ private slots:
         QVERIFY(directory.isValid());
         const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
         QVERIFY(writeFile(path,
-            "# comment\\n! Adblock list\\n0.0.0.0 ads.example\\n"
-            "127.0.0.1 tracker.example\\n||banner.example^\\n"));
+            "# comment\n! Adblock list\n0.0.0.0 ads.example\n"
+            "127.0.0.1 tracker.example\n||banner.example^\n"));
         AdBlockFilterList filters;
         QString error;
         QVERIFY2(filters.load(path, &error), qPrintable(error));
@@ -874,10 +874,10 @@ private slots:
     void rejectsUnsupportedOrUnsafeFilterRules()
     {
         const QList<QByteArray> invalidLists{
-            QByteArray("||ads.example/path^\\n"),
-            QByteArray("||*.ads.example^\\n"),
-            QByteArray("192.0.2.1 ads.example\\n"),
-            QByteArray("||not a domain^\\n"),
+            QByteArray("||ads.example/path^\n"),
+            QByteArray("||*.ads.example^\n"),
+            QByteArray("192.0.2.1 ads.example\n"),
+            QByteArray("||not a domain^\n"),
             QByteArray::fromHex("fffe")
         };
         for (const QByteArray &contents : invalidLists) {
@@ -898,11 +898,11 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
-        QVERIFY(writeFile(path, "||ads.example^\\n"));
+        QVERIFY(writeFile(path, "||ads.example^\n"));
         AdBlockFilterList filters;
         QString error;
         QVERIFY(filters.load(path, &error));
-        QVERIFY(writeFile(path, "||invalid/path^\\n"));
+        QVERIFY(writeFile(path, "||invalid/path^\n"));
         QVERIFY(!filters.load(path, &error));
         QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/"))));
     }
