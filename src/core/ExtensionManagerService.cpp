@@ -114,6 +114,8 @@ bool ExtensionManagerService::initialize()
         errors_.append(QStringLiteral("Extensions path is not a valid directory"));
         return false;
     }
+    // Use the canonical root for every subsequent install/remove operation.
+    extensionsRoot_ = rootInfo.canonicalFilePath();
 
     if (settingsFile_.isEmpty())
         settings_ = std::make_unique<QSettings>();
