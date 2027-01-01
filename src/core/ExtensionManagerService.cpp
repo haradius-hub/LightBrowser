@@ -202,36 +202,59 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
         return failInstall(QStringLiteral("Extension service is not initialized"));
 
     const QFileInfo sourceInfo(sourceDirectory);
-    if (sourceInfo.isSymLink() || !sourceInfo.isDir()
-        || sourceInfo.canonicalFilePath().isEmpty())
+    const QString sourcePath = sourceInfo.canonicalFilePath();
+    if (sourceInfo.isSymLink() || !sourceInfo.isDir() || sourcePath.isEmpty())
         return failInstall(QStringLiteral("Selected package directory is invalid"));
 
-    // Determine the category only after reading the manifest; the validator
-    // then verifies the complete manifest and all declared resources.
-    QFile sourceManifest(QDir(sourceInfo.canonicalFilePath())
-                             .filePath(QStringLiteral("manifest.json")));
-    if (!sourceManifest.open(QIODevice::ReadOnly))
-        return failInstall(QStringLiteral("Cannot open package manifest.json"));
-    if (sourceManifest.size() > 64 * 1024)
-        return failInstall(QStringLiteral("manifest.json exceeds 64 KiB"));
-    const QJsonDocument sourceDocument = QJsonDocument::fromJson(sourceManifest.readAll());
-    if (!sourceDocument.isObject())
-        return failInstall(QStringLiteral("Package manifest is not a valid JSON object"));
+    const QString manifestPath = QDir(sourcePath).filePath(QStringLiteral("manifest.json"));
+    const QString languageMetadataPath = QDir(sourcePath).filePath(QStringLiteral("metadata.json"));
+    const QFileInfo manifestInfo(manifestPath);
+    const QFileInfo languageMetadataInfo(languageMetadataPath);
+    const bool hasManifest = manifestInfo.exists();
+    const bool hasLanguageMetadata = languageMetadataInfo.exists();
+    if (hasManifest == hasLanguageMetadata)
+        return failInstall(QStringLiteral("Package must contain exactly one supported metadata file"));
 
-    const QJsonObject manifest = sourceDocument.object();
-    const QString category = manifest.value(QStringLiteral("type")).toString();
+    QString category;
+    ExtensionPackageInfo sourcePackage;
+    QJsonObject validatedManifest;
+    QString validationError;
+    if (hasLanguageMetadata) {
+        category = QStringLiteral("language");
+        if (!ExtensionLoader::validateLanguagePackage(sourcePath, &sourcePackage,
+                                                       &validationError))
+            return failInstall(validationError);
+    } else {
+        QFile sourceManifest(manifestPath);
+        if (manifestInfo.isSymLink() || !sourceManifest.open(QIODevice::ReadOnly))
+            return failInstall(QStringLiteral("Cannot open package manifest.json"));
+        if (sourceManifest.size() > 64 * 1024)
+            return failInstall(QStringLiteral("manifest.json exceeds 64 KiB"));
+        const QJsonDocument sourceDocument = QJsonDocument::fromJson(sourceManifest.readAll());
+        if (!sourceDocument.isObject())
+            return failInstall(QStringLiteral("Package manifest is not a valid JSON object"));
+
+        const QJsonObject manifest = sourceDocument.object();
+        category = manifest.value(QStringLiteral("type")).toString();
+        if (category == QStringLiteral("language"))
+            return failInstall(QStringLiteral("Language packages must use passive metadata.json"));
+        if (!ExtensionManifestValidator::validatePackage(
+                sourcePath, category, &validationError, &validatedManifest))
+            return failInstall(validationError);
+        sourcePackage.id = validatedManifest.value(QStringLiteral("id")).toString();
+        sourcePackage.name = validatedManifest.value(QStringLiteral("name")).toString();
+        sourcePackage.version = validatedManifest.value(QStringLiteral("version")).toString();
+        sourcePackage.type = category;
+        const QJsonArray permissions =
+            validatedManifest.value(QStringLiteral("permissions")).toArray();
+        for (const QJsonValue &permission : permissions)
+            sourcePackage.permissions.append(permission.toString());
+    }
+
     ExtensionPackageManager *manager = managerForCategory(category);
     if (!manager)
         return failInstall(QStringLiteral("Package declares an unsupported category"));
-
-    QString validationError;
-    QJsonObject validatedManifest;
-    if (!ExtensionManifestValidator::validatePackage(
-            sourceInfo.canonicalFilePath(), category, &validationError,
-            &validatedManifest))
-        return failInstall(validationError);
-
-    const QString id = validatedManifest.value(QStringLiteral("id")).toString();
+    const QString id = sourcePackage.id;
     if (manager->contains(id))
         return failInstall(QStringLiteral("Package is already installed: %1").arg(id));
 
@@ -251,17 +274,32 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
 
     qint64 totalBytes = 0;
     int entryCount = 0;
-    if (!copyPackageContents(sourceInfo.canonicalFilePath(), staging.path(),
-                             totalBytes, entryCount, &validationError))
+    if (!copyPackageContents(sourcePath, staging.path(), totalBytes, entryCount,
+                             &validationError))
         return failInstall(validationError);
 
-    QJsonObject stagedManifest;
-    if (!ExtensionManifestValidator::validatePackage(
-            staging.path(), category, &validationError, &stagedManifest))
-        return failInstall(QStringLiteral("Imported package failed re-validation: %1")
-                               .arg(validationError));
+    ExtensionPackageInfo stagedPackage;
+    if (category == QStringLiteral("language")) {
+        if (!ExtensionLoader::validateLanguagePackage(staging.path(), &stagedPackage,
+                                                       &validationError))
+            return failInstall(QStringLiteral("Imported language package failed re-validation: %1")
+                                   .arg(validationError));
+    } else {
+        QJsonObject stagedManifest;
+        if (!ExtensionManifestValidator::validatePackage(
+                staging.path(), category, &validationError, &stagedManifest))
+            return failInstall(QStringLiteral("Imported package failed re-validation: %1")
+                                   .arg(validationError));
+        stagedPackage.id = stagedManifest.value(QStringLiteral("id")).toString();
+        stagedPackage.name = stagedManifest.value(QStringLiteral("name")).toString();
+        stagedPackage.version = stagedManifest.value(QStringLiteral("version")).toString();
+        stagedPackage.type = category;
+        for (const QJsonValue &permission :
+             stagedManifest.value(QStringLiteral("permissions")).toArray())
+            stagedPackage.permissions.append(permission.toString());
+    }
 
-    if (stagedManifest.value(QStringLiteral("id")).toString() != id)
+    if (stagedPackage.id != id || stagedPackage.type != category)
         return failInstall(QStringLiteral("Package identity changed during import"));
 
     const QString destinationPath = QDir(categoryPath).filePath(id);
@@ -283,17 +321,13 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
     if (!QDir(categoryPath).rename(stagingName, id))
         return failInstall(QStringLiteral("Could not atomically place the validated package"));
 
-    ExtensionPackageInfo package;
-    package.id = id;
-    package.name = stagedManifest.value(QStringLiteral("name")).toString();
-    package.version = stagedManifest.value(QStringLiteral("version")).toString();
-    package.type = category;
-    package.path = QFileInfo(destinationPath).canonicalFilePath();
-    for (const QJsonValue &permission :
-         stagedManifest.value(QStringLiteral("permissions")).toArray())
-        package.permissions.append(permission.toString());
+    stagedPackage.path = QFileInfo(destinationPath).canonicalFilePath();
+    if (category == QStringLiteral("language")) {
+        const QString catalogueName = QFileInfo(stagedPackage.catalogue).fileName();
+        stagedPackage.catalogue = QDir(stagedPackage.path).filePath(catalogueName);
+    }
 
-    if (!manager->addPackage(package, &validationError)) {
+    if (!manager->addPackage(stagedPackage, &validationError)) {
         QDir(destinationPath).removeRecursively();
         return failInstall(validationError);
     }
