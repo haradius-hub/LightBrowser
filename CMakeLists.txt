@@ -27,6 +27,8 @@ qt_add_executable(LightBrowser
     src/render/qtwebengine/QtWebEngineView.cpp
     src/ui/MainWindow.h
     src/ui/MainWindow.cpp
+    src/ui/ExtensionManagerDialog.h
+    src/ui/ExtensionManagerDialog.cpp
 )
 
 target_link_libraries(LightBrowser PRIVATE Qt6::Widgets Qt6::WebEngineWidgets)
