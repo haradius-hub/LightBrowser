@@ -23,3 +23,8 @@ Notable user-facing changes are recorded here. Entries describe committed change
 - Defined the initial lightweight JavaScript extension model and security boundaries.
 - Added planned directory slots for WebKit and Gecko adapters.
 - Reserved extension resource/module locations for Czech language resources and ad blocking.
+
+## Unreleased
+
+- Clarify that the local folder installer currently handles common-manifest packages only; language-pack import remains a separate follow-up task.
+- Correct the roadmap line break in the localization milestone list.
