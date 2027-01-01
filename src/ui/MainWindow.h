@@ -23,6 +23,7 @@ class MainWindow final : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
 private:
     void addTab(const QUrl &url = QUrl("https://www.example.org"));
