@@ -4,6 +4,8 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 ## Unreleased
 
+- Corrected language-pack discovery to use the documented passive `metadata.json` format instead of requiring a JavaScript-extension manifest; locale and catalogue paths are validated and covered by tests.
+
 - Added safe package removal from the extension manager; enabled packages must be disabled first and their saved activation state is cleared.
 - Added uninstall lifecycle tests, including persisted-state cleanup and rejection of package-directory symlink substitution.
 
