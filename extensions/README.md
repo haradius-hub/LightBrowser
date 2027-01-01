@@ -19,10 +19,10 @@ The application currently discovers installed packages below Qt's per-user
 `QStandardPaths::AppDataLocation/extensions/` directory, using the same four
 category folders shown above. The Extension manager's **Open extensions folder**
 action opens this location. Use the Extension manager's **Install package...** action to select a package
-folder. The installer validates the manifest, copies the package to a staging
+folder. The installer validates either the common manifest.json format or the passive language-pack metadata.json format, copies the package to a staging
 directory, rejects symlinks and unsupported entries, enforces size/count/depth
 limits, re-validates the copied package, and atomically places it in the correct
-category. Newly installed packages remain disabled. The manager can also uninstall a selected package after it has been disabled; it clears the saved activation preference and checks the package path before removing its files. The folder installer currently accepts common-manifest packages only; importing language packs through their separate passive `metadata.json` schema remains planned. Language resources must currently be placed manually under `language/<locale>/`. Runtime translation loading is not implemented yet. Manual copying into other matching categories is also possible, followed by a browser restart.
+category. Newly installed packages remain disabled. The manager can also uninstall a selected package after it has been disabled; it clears the saved activation preference and checks the package path before removing its files. Language packs can now be imported through the same folder installer using their passive `metadata.json` schema. The selected catalogue is validated and its package is installed disabled by default. Runtime translation loading and live language switching are not implemented yet. Manual copying into other matching categories is also possible, followed by a browser restart.
 
 There is not yet an online catalogue, signature verification, or automatic
 update mechanism. Do not treat copying a package as a security
