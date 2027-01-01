@@ -30,7 +30,7 @@ extensions/language/czelang/
 └── lightbrowser_cs_CZ.qm
 ```
 
-The `.ts` source belongs in the source repository; CMake compiles it to an embedded `.qm` resource during the build. The built-in Czech catalogue is loaded through `QTranslator`, and the Language menu switches between English and Czech immediately; the selected locale is persisted in `QSettings`. The package-folder installer remains available for separately distributed language packs, whose `.qm` files are validated as package data. Language packs can now be installed through the package-folder installer; imported packages are validated, staged, and left disabled by default.
+The `.ts` source belongs in the source repository; CMake compiles it to an embedded `.qm` resource during the build. The built-in Czech catalogue is loaded through `QTranslator`, and the Language menu switches between English and Czech immediately; the selected locale is persisted in `QSettings`. The package-folder installer remains available for separately distributed language packs, whose `.qm` files are validated as package data. Language packs can now be installed through the package-folder installer; imported packages are validated, staged, and left disabled by default. Once enabled in the extension manager, they appear in the Language menu and can be selected immediately. The selected package ID and locale are persisted; if the selected package is disabled or removed, the browser falls back to English.
 
 ## Metadata fields
 
@@ -46,7 +46,9 @@ Metadata is descriptive only. Reject unsupported format versions, invalid locale
 ## Loading and fallback
 
 - The browser selects a locale through its own settings, not through the extension manager.
-- The current UI offers English and Czech explicitly; English is the default and safe fallback if the Czech catalogue cannot be loaded.
+- The current UI always offers English and the built-in Czech catalogue. Enabled third-party language packages are listed separately in the Language menu and loaded only after explicit user selection.
+- The selected external package ID and locale are persisted. If a selected package is disabled or removed, the browser falls back to English.
+- English is the default and safe fallback if a catalogue cannot be loaded.
 - Missing translation keys fall back individually to the default catalogue.
 - Invalid, incompatible, or incomplete packages are rejected or safely ignored with a diagnostic; they must not prevent the browser from starting.
 - Language-pack updates must not execute code or change browser permissions.
