@@ -67,3 +67,17 @@ A future active integration may declare a dedicated, narrow permission such as `
 ## Roadmap status
 
 This is a proposal, not an implemented or audited feature. It must not be included in a stable release until threat modelling, cryptographic review, origin/frame protections, secure storage and sync interoperability tests are complete.
+
+## Synchronization provider architecture
+
+The browser core will own the vault and synchronization lifecycle. Remote backends are adapters behind a provider contract; they do not own the master password or vault encryption key.
+
+The first interface contract is `src/core/SyncProvider.h`. It defines provider identity, configuration state, manual/on-start/automatic modes, cancellation, progress and completion signals. This is an architectural interface only: no Vaultwarden/Bitwarden provider or vault implementation exists yet.
+
+Planned provider separation:
+
+- `LocalOnly`: no network provider; local vault remains fully usable.
+- `Vaultwarden`: optional self-hosted backend, subject to protocol and security interoperability tests.
+- `Bitwarden`: only if a separately supported official-compatible API path is verified.
+
+The sync coordinator will enforce the configured server origin, TLS validation, unlock state, conflict handling and user-selected sync mode. Providers receive only the minimum encrypted/synchronization data required by their protocol.
