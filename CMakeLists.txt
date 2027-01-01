@@ -54,6 +54,7 @@ if(BUILD_TESTING)
         src/core/ExtensionManagerService.h
         src/core/ExtensionManagerService.cpp
     )
+    set_target_properties(ExtensionManifestValidatorTest PROPERTIES WIN32_EXECUTABLE FALSE)
     target_link_libraries(ExtensionManifestValidatorTest PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME ExtensionManifestValidatorTest COMMAND ExtensionManifestValidatorTest)
 endif()
