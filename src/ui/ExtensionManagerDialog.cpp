@@ -33,6 +33,15 @@ ExtensionManagerDialog::ExtensionManagerDialog(ExtensionManagerService &service,
     notice->setWordWrap(true);
     layout->addWidget(notice);
 
+    if (!service_.errors().isEmpty()) {
+        auto *diagnostics = new QLabel(
+            tr("Some packages or saved settings could not be loaded. Details are available in this message's tooltip."),
+            this);
+        diagnostics->setWordWrap(true);
+        diagnostics->setToolTip(service_.errors().join(QLatin1Char('\n')));
+        layout->addWidget(diagnostics);
+    }
+
     packages_->setColumnCount(2);
     packages_->setHeaderLabels({tr("Package"), tr("Version")});
     packages_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
