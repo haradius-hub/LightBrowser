@@ -2,13 +2,78 @@
 #include "ExtensionManagerService.h"
 
 #include "ExtensionLoader.h"
+#include "ExtensionManifestValidator.h"
 
 #include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFileInfo>
 #include <QPair>
 #include <QSettings>
+#include <QTemporaryDir>
 
 #include <utility>
+
+
+namespace
+{
+constexpr qint64 MaxPackageBytes = 100 * 1024 * 1024;
+constexpr int MaxPackageFiles = 10000;
+
+bool copyPackageContents(const QString &sourcePath, const QString &destinationPath,
+                         qint64 &totalBytes, int &fileCount, QString *error)
+{
+    const QFileInfoList entries = QDir(sourcePath).entryInfoList(
+        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System,
+        QDir::Name);
+    for (const QFileInfo &entry : entries) {
+        if (entry.isSymLink()) {
+            if (error)
+                *error = QStringLiteral("Package contains a symbolic link: %1")
+                             .arg(entry.fileName());
+            return false;
+        }
+
+        const QString destination =
+            QDir(destinationPath).filePath(entry.fileName());
+        if (entry.isDir()) {
+            if (!QDir().mkpath(destination)) {
+                if (error)
+                    *error = QStringLiteral("Could not create package directory: %1")
+                                 .arg(entry.fileName());
+                return false;
+            }
+            if (!copyPackageContents(entry.filePath(), destination,
+                                     totalBytes, fileCount, error))
+                return false;
+            continue;
+        }
+
+        if (!entry.isFile()) {
+            if (error)
+                *error = QStringLiteral("Package contains an unsupported filesystem entry: %1")
+                             .arg(entry.fileName());
+            return false;
+        }
+        if (++fileCount > MaxPackageFiles
+            || entry.size() < 0 || totalBytes > MaxPackageBytes - entry.size()) {
+            if (error)
+                *error = QStringLiteral("Package exceeds the import size or file-count limit");
+            return false;
+        }
+        totalBytes += entry.size();
+        if (!QFile::copy(entry.filePath(), destination)) {
+            if (error)
+                *error = QStringLiteral("Could not copy package file: %1")
+                             .arg(entry.fileName());
+            return false;
+        }
+    }
+    return true;
+}
+} // namespace
 
 ExtensionManagerService::ExtensionManagerService(QString extensionsRoot,
                                                  QString settingsFile)
@@ -110,4 +175,108 @@ bool ExtensionManagerService::setEnabled(const QString &category,
     for (const auto &previous : previousStates)
         manager->setEnabled(previous.first, previous.second);
     return false;
+}
+
+bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
+                                              QString *error)
+{
+    const auto failInstall = [error](const QString &message) {
+        if (error)
+            *error = message;
+        return false;
+    };
+    if (!initialized_)
+        return failInstall(QStringLiteral("Extension service is not initialized"));
+
+    const QFileInfo sourceInfo(sourceDirectory);
+    if (sourceInfo.isSymLink() || !sourceInfo.isDir()
+        || sourceInfo.canonicalFilePath().isEmpty())
+        return failInstall(QStringLiteral("Selected package directory is invalid"));
+
+    // Determine the category only after reading the manifest; the validator
+    // then verifies the complete manifest and all declared resources.
+    QFile sourceManifest(QDir(sourceInfo.canonicalFilePath())
+                             .filePath(QStringLiteral("manifest.json")));
+    if (!sourceManifest.open(QIODevice::ReadOnly))
+        return failInstall(QStringLiteral("Cannot open package manifest.json"));
+    if (sourceManifest.size() > 64 * 1024)
+        return failInstall(QStringLiteral("manifest.json exceeds 64 KiB"));
+    const QJsonDocument sourceDocument = QJsonDocument::fromJson(sourceManifest.readAll());
+    if (!sourceDocument.isObject())
+        return failInstall(QStringLiteral("Package manifest is not a valid JSON object"));
+
+    const QJsonObject manifest = sourceDocument.object();
+    const QString category = manifest.value(QStringLiteral("type")).toString();
+    ExtensionPackageManager *manager = managerForCategory(category);
+    if (!manager)
+        return failInstall(QStringLiteral("Package declares an unsupported category"));
+
+    QString validationError;
+    QJsonObject validatedManifest;
+    if (!ExtensionManifestValidator::validatePackage(
+            sourceInfo.canonicalFilePath(), category, &validationError,
+            &validatedManifest))
+        return failInstall(validationError);
+
+    const QString id = validatedManifest.value(QStringLiteral("id")).toString();
+    if (manager->contains(id))
+        return failInstall(QStringLiteral("Package is already installed: %1").arg(id));
+
+    const QString categoryPath = QDir(extensionsRoot_).filePath(category);
+    const QFileInfo categoryInfo(categoryPath);
+    if (categoryInfo.isSymLink())
+        return failInstall(QStringLiteral("Package category directory must not be a symbolic link"));
+    if (!categoryInfo.exists() && !QDir().mkpath(categoryPath))
+        return failInstall(QStringLiteral("Could not create package category directory"));
+    if (!QFileInfo(categoryPath).isDir())
+        return failInstall(QStringLiteral("Package category path is not a directory"));
+
+    QTemporaryDir staging(QDir(categoryPath).filePath(
+        QStringLiteral(".lightbrowser-install-XXXXXX")));
+    if (!staging.isValid())
+        return failInstall(QStringLiteral("Could not create a temporary installation directory"));
+
+    qint64 totalBytes = 0;
+    int fileCount = 0;
+    if (!copyPackageContents(sourceInfo.canonicalFilePath(), staging.path(),
+                             totalBytes, fileCount, &validationError))
+        return failInstall(validationError);
+
+    QJsonObject stagedManifest;
+    if (!ExtensionManifestValidator::validatePackage(
+            staging.path(), category, &validationError, &stagedManifest))
+        return failInstall(QStringLiteral("Imported package failed re-validation: %1")
+                               .arg(validationError));
+
+    if (stagedManifest.value(QStringLiteral("id")).toString() != id)
+        return failInstall(QStringLiteral("Package identity changed during import"));
+
+    const QString destinationPath = QDir(categoryPath).filePath(id);
+    const QFileInfo destinationInfo(destinationPath);
+    if (destinationInfo.exists() || destinationInfo.isSymLink())
+        return failInstall(QStringLiteral("An installation directory already exists for package: %1")
+                               .arg(id));
+
+    const QString stagingName = QFileInfo(staging.path()).fileName();
+    if (!QDir(categoryPath).rename(stagingName, id))
+        return failInstall(QStringLiteral("Could not atomically place the validated package"));
+
+    ExtensionPackageInfo package;
+    package.id = id;
+    package.name = stagedManifest.value(QStringLiteral("name")).toString();
+    package.version = stagedManifest.value(QStringLiteral("version")).toString();
+    package.type = category;
+    package.path = QFileInfo(destinationPath).canonicalFilePath();
+    for (const QJsonValue &permission :
+         stagedManifest.value(QStringLiteral("permissions")).toArray())
+        package.permissions.append(permission.toString());
+
+    if (!manager->addPackage(package, &validationError)) {
+        QDir(destinationPath).removeRecursively();
+        return failInstall(validationError);
+    }
+
+    if (error)
+        error->clear();
+    return true;
 }
