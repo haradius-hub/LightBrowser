@@ -4,6 +4,8 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 ## Unreleased
 
+- Reject symbolic-link package roots and test the manifest size limit.
+
 - Hardened add-on manifest validation with strict UTF-8 checks, duplicate-key rejection, and safer resource-path validation.
 - Added non-executing discovery and dedicated managers for language, passive-data, active-extension, and theme packages.
 - Added per-user extension discovery and persistent activation settings; active-extension activation still cannot execute JavaScript.
