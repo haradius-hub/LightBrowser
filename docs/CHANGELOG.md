@@ -31,3 +31,5 @@ Notable user-facing changes are recorded here. Entries describe committed change
 - Added regression coverage for language-pack installation, catalogue placement, duplicate rejection, and disabled state persistence.
 - Added Qt Linguist build integration and the initial Czech `cs-CZ` translation catalogue.
 - Added a Language menu with immediate English/Czech switching through `QTranslator`; the selected language persists in `QSettings` and falls back to English if the embedded Czech catalogue is unavailable.
+
+- Added runtime selection of enabled third-party language packs; catalogues are loaded through owned `QTranslator` instances and the selected package is persisted. Disabling/removing the selected pack falls back to English.
