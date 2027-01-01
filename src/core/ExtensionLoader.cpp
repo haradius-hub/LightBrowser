@@ -28,9 +28,13 @@ ExtensionDiscoveryResult ExtensionLoader::discoverPackages(const QString &extens
     for (const QString &category : categories) {
         const QString categoryPath = QDir(root).filePath(category);
         const QFileInfo categoryInfo(categoryPath);
+        if (categoryInfo.isSymLink()) {
+            result.errors.append(QStringLiteral("Symbolic-link category directory rejected: %1").arg(category));
+            continue;
+        }
         if (!categoryInfo.exists())
             continue;
-        if (categoryInfo.isSymLink() || !categoryInfo.isDir()) {
+        if (!categoryInfo.isDir()) {
             result.errors.append(QStringLiteral("Invalid category directory: %1").arg(category));
             continue;
         }
