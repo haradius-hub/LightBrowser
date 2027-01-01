@@ -330,6 +330,71 @@ private slots:
         QVERIFY(!registry.activeExtensions().packages().first().executionEnabled);
     }
 
+    void activeExtensionsCanBeEnabledIndependently()
+    {
+        ActiveExtensionManager manager;
+        ExtensionPackageInfo first;
+        first.id = QStringLiteral("one");
+        first.type = QStringLiteral("active");
+        ExtensionPackageInfo second;
+        second.id = QStringLiteral("two");
+        second.type = QStringLiteral("active");
+        QString error;
+        QVERIFY(manager.addPackage(first, &error));
+        QVERIFY(manager.addPackage(second, &error));
+
+        QVERIFY(manager.setEnabled(QStringLiteral("one"), true, &error));
+        QVERIFY(manager.setEnabled(QStringLiteral("two"), true, &error));
+        QVERIFY(manager.packages().at(0).enabled);
+        QVERIFY(manager.packages().at(1).enabled);
+        QVERIFY(!manager.packages().at(0).executionEnabled);
+        QVERIFY(!manager.packages().at(1).executionEnabled);
+        QVERIFY(manager.setEnabled(QStringLiteral("one"), false, &error));
+        QVERIFY(!manager.packages().at(0).enabled);
+        QVERIFY(manager.packages().at(1).enabled);
+    }
+
+    void themeSelectionIsExclusiveAndCanBeCleared()
+    {
+        ThemeManager manager;
+        ExtensionPackageInfo first;
+        first.id = QStringLiteral("light");
+        first.type = QStringLiteral("theme");
+        ExtensionPackageInfo second;
+        second.id = QStringLiteral("dark");
+        second.type = QStringLiteral("theme");
+        QString error;
+        QVERIFY(manager.addPackage(first, &error));
+        QVERIFY(manager.addPackage(second, &error));
+
+        QVERIFY(manager.setEnabled(QStringLiteral("light"), true, &error));
+        QVERIFY(manager.setEnabled(QStringLiteral("dark"), true, &error));
+        QVERIFY(!manager.packages().at(0).enabled);
+        QVERIFY(manager.packages().at(1).enabled);
+        QVERIFY(manager.setEnabled(QStringLiteral("dark"), false, &error));
+        QVERIFY(!manager.packages().at(0).enabled);
+        QVERIFY(!manager.packages().at(1).enabled);
+    }
+
+    void languageSelectionIsExclusive()
+    {
+        LanguageManager manager;
+        ExtensionPackageInfo first;
+        first.id = QStringLiteral("cs");
+        first.type = QStringLiteral("language");
+        ExtensionPackageInfo second;
+        second.id = QStringLiteral("en");
+        second.type = QStringLiteral("language");
+        QString error;
+        QVERIFY(manager.addPackage(first, &error));
+        QVERIFY(manager.addPackage(second, &error));
+
+        QVERIFY(manager.setEnabled(QStringLiteral("cs"), true, &error));
+        QVERIFY(manager.setEnabled(QStringLiteral("en"), true, &error));
+        QVERIFY(!manager.packages().at(0).enabled);
+        QVERIFY(manager.packages().at(1).enabled);
+    }
+
     void rejectsWrongManagerCategoryAndDuplicateIds()
     {
         LanguageManager manager;
