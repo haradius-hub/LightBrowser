@@ -116,9 +116,9 @@ The planned `ExtensionLoader` is a discovery, validation and dispatch component,
 5. Dispatch to exactly one manager: `LanguageManager`, `PassivePackageManager`, `ThemeManager`, or `ActiveExtensionManager`.
 6. Only the active manager may execute extension JavaScript. It checks API version, engine capabilities, package provenance/signatures and user-approved permissions before enabling code.
 
-Reject absolute paths, parent traversal (`..`), symlink escapes, missing files, duplicate JSON keys, invalid UTF-8, unsupported manifest versions and unreasonable package sizes. Canonicalized resource paths must remain inside the package root.
+The first C++ validator now rejects absolute paths, parent traversal (`..`), symlink escapes, missing resources, unsupported manifest versions, invalid IDs/versions and manifests larger than 64 KiB. Canonicalized resource paths must remain inside the package root. The current Qt JSON parser does not expose duplicate-key information, so duplicate-key rejection and strict UTF-8 diagnostics remain explicit hardening tasks before untrusted third-party packages are enabled.
 
-Installing by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves permissions. Unknown permissions are rejected, never silently ignored. Downloaded packages require signed catalogue metadata and verified hashes before installation. Updates must not silently grant new permissions.
+Installing by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves permissions. Unknown permissions are rejected, never silently ignored. The initial validator currently recognizes only `network-filter`; the permission registry must be expanded deliberately alongside the public extension API. Downloaded packages require signed catalogue metadata and verified hashes before installation. Updates must not silently grant new permissions.
 
 ## Active extension security
 
@@ -133,3 +133,7 @@ Installing by copying a folder is a convenience, not a trust decision. Newly dis
 ## Engine neutrality
 
 The extension host talks to the browser core, never directly to renderer-specific APIs. Each engine adapter advertises capabilities. Unsupported APIs fail explicitly and safely. Broad Chrome/Firefox WebExtensions compatibility is not a v1 promise.
+
+## Current implementation status
+
+`ExtensionManifestValidator` is implemented in `src/core/ExtensionManifestValidator.{h,cpp}` and included in the CMake target. It validates the package category, common manifest fields, SemVer-like version syntax, required type-specific fields, referenced resources and package-root containment. It does not execute scripts, install packages, verify signatures or grant permissions. It is an initial validation component, not yet the complete `ExtensionLoader` or a production-ready trust boundary.
