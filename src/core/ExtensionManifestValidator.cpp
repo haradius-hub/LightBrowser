@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QStringDecoder>
 
 namespace
 {
@@ -44,6 +45,12 @@ bool safeResourcePath(const QString &rootPath, const QString &relativePath,
     }
 
     const QString root = QFileInfo(rootPath).canonicalFilePath();
+    QString current = root;
+    for (const QString &part : parts) {
+        current = QDir(current).filePath(part);
+        if (QFileInfo(current).isSymLink())
+            return fail(error, QStringLiteral("Symbolic links are not allowed in package resources: %1").arg(relativePath));
+    }
     const QString target = QFileInfo(QDir(rootPath).filePath(normalizedPath)).canonicalFilePath();
     if (root.isEmpty() || target.isEmpty())
         return fail(error, QStringLiteral("Missing resource: %1").arg(relativePath));
@@ -98,7 +105,10 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
     if (root.isEmpty() || !rootInfo.isDir())
         return fail(error, QStringLiteral("Package directory does not exist"));
 
-    QFile manifestFile(QDir(root).filePath(QStringLiteral("manifest.json")));
+    const QString manifestPath = QDir(root).filePath(QStringLiteral("manifest.json"));
+    if (QFileInfo(manifestPath).isSymLink())
+        return fail(error, QStringLiteral("manifest.json must not be a symbolic link"));
+    QFile manifestFile(manifestPath);
     if (!manifestFile.open(QIODevice::ReadOnly))
         return fail(error, QStringLiteral("Cannot open manifest.json"));
 
@@ -107,6 +117,11 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
         return fail(error, QStringLiteral("manifest.json exceeds 64 KiB"));
 
     const QByteArray data = manifestFile.readAll();
+    QStringDecoder utf8Decoder(QStringDecoder::Utf8);
+    utf8Decoder(data);
+    if (utf8Decoder.hasError())
+        return fail(error, QStringLiteral("manifest.json is not valid UTF-8"));
+
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject())
