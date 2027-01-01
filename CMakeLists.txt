@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets Test)
 
 qt_add_executable(LightBrowser
     src/main.cpp
@@ -31,3 +31,14 @@ else()
 endif()
 
 install(TARGETS LightBrowser RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+
+include(CTest)
+if(BUILD_TESTING)
+    qt_add_executable(ExtensionManifestValidatorTest
+        tests/ExtensionManifestValidatorTest.cpp
+        src/core/ExtensionManifestValidator.h
+        src/core/ExtensionManifestValidator.cpp
+    )
+    target_link_libraries(ExtensionManifestValidatorTest PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME ExtensionManifestValidatorTest COMMAND ExtensionManifestValidatorTest)
+endif()
