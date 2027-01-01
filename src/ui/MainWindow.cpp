@@ -152,13 +152,15 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    QCoreApplication::removeTranslator(&externalTranslator_);
+    if (externalTranslator_)
+        QCoreApplication::removeTranslator(externalTranslator_.get());
     QCoreApplication::removeTranslator(&translator_);
 }
 
 void MainWindow::setLanguage(const QString &locale)
 {
-    QCoreApplication::removeTranslator(&externalTranslator_);
+    if (externalTranslator_)
+        QCoreApplication::removeTranslator(externalTranslator_.get());
     QCoreApplication::removeTranslator(&translator_);
     activeLanguagePackageId_.clear();
 
@@ -194,17 +196,18 @@ void MainWindow::setLanguagePackage(const QString &packageId)
     if (!selected)
         return;
 
-    QTranslator candidate;
-    if (!candidate.load(selected->package.catalogue)) {
+    auto candidate = std::make_unique<QTranslator>();
+    if (!candidate->load(selected->package.catalogue)) {
         QMessageBox::warning(this, tr("Language"),
                              tr("The selected language catalogue could not be loaded."));
         return;
     }
 
-    QCoreApplication::removeTranslator(&externalTranslator_);
+    if (externalTranslator_)
+        QCoreApplication::removeTranslator(externalTranslator_.get());
     QCoreApplication::removeTranslator(&translator_);
-    externalTranslator_ = candidate;
-    QCoreApplication::installTranslator(&externalTranslator_);
+    externalTranslator_ = std::move(candidate);
+    QCoreApplication::installTranslator(externalTranslator_.get());
     activeLanguagePackageId_ = packageId;
 
     QSettings settings;
