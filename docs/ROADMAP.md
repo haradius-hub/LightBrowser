@@ -33,7 +33,7 @@
 - [x] Persist activation choices through QSettings.
 - [x] Expose per-package activation switches in the add-on manager UI, including exclusive language/theme selection.
 - [x] Add an initial local package-folder installer for common-manifest packages with bounded staging, re-validation, and atomic placement.
-- [ ] Extend the package-folder installer to import language packs using their separate `metadata.json` schema.
+- [x] Extend the package-folder installer to import language packs using their separate `metadata.json` schema, with staged re-validation and disabled-by-default installation.
 - [x] Add safe local package removal for disabled packages, including path containment checks and activation-state cleanup.
 - [ ] Add signed package catalogue, online discovery, verified updates, and rollback.
 - [ ] Apply selected language/theme changes to the running browser UI.
