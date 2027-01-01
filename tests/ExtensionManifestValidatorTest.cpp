@@ -683,6 +683,46 @@ private slots:
     }
 #endif
 
+    void uninstallsDisabledPackageAndClearsSavedState()
+    {
+        QTemporaryDir extensionsRoot;
+        QTemporaryDir source;
+        QTemporaryDir settings;
+        QVERIFY(extensionsRoot.isValid());
+        QVERIFY(source.isValid());
+        QVERIFY(settings.isValid());
+
+        const QString sourcePath = QDir(source.path()).filePath(QStringLiteral("removable-data"));
+        QVERIFY(QDir().mkpath(sourcePath));
+        QVERIFY(writeFile(QDir(sourcePath).filePath(QStringLiteral("filters.txt")), "||ads.example^"));
+        QJsonObject manifest = baseManifest(QStringLiteral("passive"));
+        manifest.insert(QStringLiteral("id"), QStringLiteral("removable-data"));
+        manifest.insert(QStringLiteral("resources"), QJsonArray{QStringLiteral("filters.txt")});
+        QVERIFY(writeManifest(sourcePath, manifest));
+
+        const QString settingsPath = QDir(settings.path()).filePath(QStringLiteral("settings.ini"));
+        ExtensionManagerService service(extensionsRoot.path(), settingsPath);
+        QVERIFY(service.initialize());
+        QString error;
+        QVERIFY2(service.installPackage(sourcePath, &error), qPrintable(error));
+        QVERIFY(service.setEnabled(QStringLiteral("passive"), QStringLiteral("removable-data"), true, &error));
+        QVERIFY(!service.uninstallPackage(QStringLiteral("passive"), QStringLiteral("removable-data"), &error));
+        QVERIFY(error.contains(QStringLiteral("Disable")));
+        QVERIFY(service.setEnabled(QStringLiteral("passive"), QStringLiteral("removable-data"), false, &error));
+        QVERIFY2(service.uninstallPackage(QStringLiteral("passive"), QStringLiteral("removable-data"), &error), qPrintable(error));
+        QVERIFY(service.registry().passivePackages().packages().isEmpty());
+        QVERIFY(!QFileInfo(QDir(extensionsRoot.path()).filePath(QStringLiteral("passive/removable-data"))).exists());
+
+        QSettings saved(settingsPath, QSettings::IniFormat);
+        saved.beginGroup(QStringLiteral("extensions/passive"));
+        QVERIFY(!saved.contains(QStringLiteral("removable-data")));
+        saved.endGroup();
+
+        ExtensionManagerService restored(extensionsRoot.path(), settingsPath);
+        QVERIFY(restored.initialize());
+        QVERIFY(restored.registry().passivePackages().packages().isEmpty());
+    }
+
     void rejectsOversizedManifest()
     {
         QTemporaryDir package;
