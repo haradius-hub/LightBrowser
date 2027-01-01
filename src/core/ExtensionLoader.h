@@ -28,4 +28,9 @@ class ExtensionLoader
 public:
     // Discovers and validates packages. It never executes extension code.
     static ExtensionDiscoveryResult discoverPackages(const QString &extensionsRoot);
+
+    // Validates the passive metadata format used by language packages.
+    static bool validateLanguagePackage(const QString &packagePath,
+                                        ExtensionPackageInfo *package,
+                                        QString *error = nullptr);
 };
