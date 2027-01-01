@@ -17,20 +17,21 @@
 - [x] Define third-party license inventory and binary-release compliance gate.
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
 - [ ] Deliver a first hands-on preview in the 0.2.x development series: Qt WebEngine, address bar, navigation, basic tabs, and reproducible packages for supported test platforms.
-- [ ] Complete and verify automated application/unit tests (initial Qt Test/CTest cases for the manifest validator have been added; CI execution is still pending).
+- [ ] Complete and verify automated application/unit tests (initial Qt Test cases cover manifest validation, package managers, and extension-service persistence; current Windows CI diagnostics are still being resolved).
 - [x] Implement the initial ExtensionLoader and strict base manifest validation, including duplicate-key and UTF-8 checks; broader schema coverage and installation trust checks remain.
 - [x] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch (initial in-memory package registry).
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Implement robust tab lifecycle and session handling.
 - [x] Add QSettings persistence at the package-manager layer.
-- [ ] Wire persisted package state into application startup/shutdown and the visible add-on manager UI.
+- [x] Wire persisted package state into application startup and the initial visible add-on manager UI; activation changes are saved immediately.
 - [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack under `extensions/language/`.
 - [ ] Implement passive package validation and data loading under `extensions/passive/`.
 - [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
 - [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
 - [x] Add type-aware package activation state: multiple active extensions, one selected theme, one selected language, all disabled on discovery.
 - [x] Persist activation choices through QSettings.
-- [ ] Expose per-package switches in the add-on manager UI and apply language/theme selection at runtime.
+- [x] Expose per-package activation switches in the add-on manager UI, including exclusive language/theme selection.
+- [ ] Apply selected language/theme changes to the running browser UI.
 - [ ] Design and implement the optional Light AI assistant as a separately switchable active extension with explicit page-context consent and local/remote provider support.
 - [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
