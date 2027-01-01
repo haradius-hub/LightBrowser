@@ -53,7 +53,10 @@ ExtensionManagerDialog::ExtensionManagerDialog(ExtensionManagerService &service,
     auto *openFolder = buttons->addButton(tr("Open extensions folder"),
                                           QDialogButtonBox::ActionRole);
     connect(openFolder, &QPushButton::clicked, this, [this] {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(service_.extensionsRoot()));
+        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(service_.extensionsRoot()))) {
+            QMessageBox::warning(this, tr("Extension manager"),
+                                 tr("Could not open the extensions directory."));
+        }
     });
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
