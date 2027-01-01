@@ -601,5 +601,5 @@ private slots:
     }
 };
 
-QTEST_APPLESS_MAIN(ExtensionManifestValidatorTest)
+QTEST_GUILESS_MAIN(ExtensionManifestValidatorTest)
 #include "ExtensionManifestValidatorTest.moc"
