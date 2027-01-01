@@ -18,6 +18,7 @@ class QToolBar;
 class QStackedWidget;
 class QTabBar;
 class QToolButton;
+class AdBlockRequestInterceptor;
 
 class MainWindow final : public QMainWindow
 {
@@ -38,6 +39,7 @@ private:
     bool setLanguagePackage(const QString &packageId);
     void refreshLanguageMenu();
     void retranslateUi();
+    bool refreshAdBlockRules();
 
     QTabBar *tabs_;
     QStackedWidget *pages_;
@@ -46,12 +48,15 @@ private:
     QToolButton *forwardButton_;
     std::vector<std::unique_ptr<AbstractWebView>> views_;
     std::unique_ptr<ExtensionManagerService> extensionService_;
+    AdBlockRequestInterceptor *adBlockInterceptor_ = nullptr;
     QTranslator translator_;
     std::unique_ptr<QTranslator> externalTranslator_;
     QActionGroup *languageGroup_ = nullptr;
     QHash<QString, QAction *> languagePackageActions_;
     QMenu *extensionsMenu_ = nullptr;
     QMenu *languageMenu_ = nullptr;
+    QMenu *privacyMenu_ = nullptr;
+    QAction *adBlockAction_ = nullptr;
     QToolBar *navigationToolbar_ = nullptr;
     QAction *manageExtensionsAction_ = nullptr;
     QAction *englishAction_ = nullptr;
