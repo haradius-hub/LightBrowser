@@ -299,6 +299,8 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
             stagedPackage.permissions.append(permission.toString());
     }
 
+    if (category == QStringLiteral("language"))
+        stagedPackage.id = id; // Language package identity is its containing directory name.
     if (stagedPackage.id != id || stagedPackage.type != category)
         return failInstall(QStringLiteral("Package identity changed during import"));
 
