@@ -17,6 +17,10 @@
     <message><source>English</source><translation>Angličtina</translation></message>
     <message><source>Czech</source><translation>Čeština</translation></message>
     <message><source>The Czech translation could not be loaded.</source><translation>Český překlad se nepodařilo načíst.</translation></message>
+    <message><source>Privacy</source><translation>Soukromí</translation></message>
+    <message><source>Block ads</source><translation>Blokovat reklamy</translation></message>
+    <message><source>Ad blocking is enabled.</source><translation>Blokování reklam je zapnuté.</translation></message>
+    <message><source>Enable an AdBlock data package to use this feature.</source><translation>Pro použití této funkce zapněte datový balíček AdBlock.</translation></message>
     <message><source>LightBrowser</source><translation>LightBrowser</translation></message>
 </context>
 <context>
