@@ -21,6 +21,10 @@ public:
     bool setEnabled(const QString &category, const QString &id, bool enabled,
                     QString *error = nullptr);
 
+    // Imports a package directory after validation. The imported package is
+    // always disabled and active extension code remains non-executable.
+    bool installPackage(const QString &sourceDirectory, QString *error = nullptr);
+
     const ExtensionManagerRegistry &registry() const { return registry_; }
     const QStringList &errors() const { return errors_; }
     QString extensionsRoot() const { return extensionsRoot_; }
