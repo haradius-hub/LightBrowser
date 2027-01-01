@@ -37,6 +37,10 @@ MainWindow::MainWindow(QWidget *parent)
             == QStringLiteral("cs-CZ")
         && translator_.load(QStringLiteral(":/i18n/lightbrowser_cs_CZ.qm"))) {
         QCoreApplication::installTranslator(&translator_);
+    } else if (settings.value(QStringLiteral("ui/language")).toString()
+               == QStringLiteral("cs-CZ")) {
+        settings.setValue(QStringLiteral("ui/language"), QStringLiteral("en"));
+        qWarning() << "LightBrowser: Czech translation resource could not be loaded";
     }
     setWindowTitle("LightBrowser");
     resize(1200, 800);
@@ -155,7 +159,6 @@ void MainWindow::setLanguage(const QString &locale)
         QCoreApplication::installTranslator(&translator_);
     } else {
         QCoreApplication::removeTranslator(&translator_);
-        translator_.load(QString());
     }
 
     QSettings settings;
@@ -187,6 +190,11 @@ void MainWindow::retranslateUi()
         englishAction_->setChecked(QSettings().value(
             QStringLiteral("ui/language"), QStringLiteral("en")).toString()
             != QStringLiteral("cs-CZ"));
+    }
+    for (int i = 0; i < tabs_->count(); ++i) {
+        if (tabs_->tabText(i) == QStringLiteral("New tab")
+            || tabs_->tabText(i) == QStringLiteral("Nová karta"))
+            tabs_->setTabText(i, tr("New tab"));
     }
     if (czechAction_) {
         czechAction_->setText(tr("Czech"));
