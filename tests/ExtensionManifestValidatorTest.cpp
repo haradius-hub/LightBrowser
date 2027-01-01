@@ -275,10 +275,15 @@ private slots:
         QVERIFY(writeFile(QDir(activePath).filePath(QStringLiteral("background.js")),
                           "throw new Error('must never execute during discovery');"));
 
-        QJsonObject language = baseManifest(QStringLiteral("language"));
-        language.insert(QStringLiteral("id"), QStringLiteral("czelang"));
-        language.insert(QStringLiteral("strings"), QStringLiteral("strings.qm"));
-        QVERIFY(writeManifest(languagePath, language));
+        const QJsonObject language{
+            {QStringLiteral("format_version"), 1},
+            {QStringLiteral("locale"), QStringLiteral("cs-CZ")},
+            {QStringLiteral("name"), QStringLiteral("Czech")},
+            {QStringLiteral("native_name"), QStringLiteral("Čeština")},
+            {QStringLiteral("catalogue"), QStringLiteral("strings.qm")}
+        };
+        QVERIFY(writeFile(QDir(languagePath).filePath(QStringLiteral("metadata.json")),
+                          QJsonDocument(language).toJson(QJsonDocument::Compact)));
 
         QJsonObject active = baseManifest(QStringLiteral("active"));
         active.insert(QStringLiteral("id"), QStringLiteral("light-adblock"));
@@ -290,9 +295,37 @@ private slots:
         QCOMPARE(result.packages.size(), 2);
         QVERIFY(result.errors.isEmpty());
         QCOMPARE(result.packages.at(0).type, QStringLiteral("language"));
+        QCOMPARE(result.packages.at(0).id, QStringLiteral("czelang"));
+        QCOMPARE(result.packages.at(0).locale, QStringLiteral("cs-CZ"));
+        QCOMPARE(result.packages.at(0).name, QStringLiteral("Čeština"));
+        QCOMPARE(QFileInfo(result.packages.at(0).catalogue).fileName(), QStringLiteral("strings.qm"));
         QCOMPARE(result.packages.at(1).type, QStringLiteral("active"));
         QCOMPARE(result.packages.at(1).permissions,
                  QStringList{QStringLiteral("network-filter")});
+    }
+
+    void rejectsUnsafeLanguageMetadata()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString languagePath =
+            QDir(root.path()).filePath(QStringLiteral("language/unsafe-language"));
+        QVERIFY(QDir().mkpath(languagePath));
+        QVERIFY(writeFile(QDir(languagePath).filePath(QStringLiteral("strings.qm")), "catalogue"));
+        const QJsonObject metadata{
+            {QStringLiteral("format_version"), 1},
+            {QStringLiteral("locale"), QStringLiteral("../escape")},
+            {QStringLiteral("name"), QStringLiteral("Invalid")},
+            {QStringLiteral("native_name"), QStringLiteral("Invalid")},
+            {QStringLiteral("catalogue"), QStringLiteral("strings.qm")}
+        };
+        QVERIFY(writeFile(QDir(languagePath).filePath(QStringLiteral("metadata.json")),
+                          QJsonDocument(metadata).toJson(QJsonDocument::Compact)));
+
+        const ExtensionDiscoveryResult result = ExtensionLoader::discoverPackages(root.path());
+        QVERIFY(result.packages.isEmpty());
+        QCOMPARE(result.errors.size(), 1);
+        QVERIFY(result.errors.first().contains(QStringLiteral("invalid language metadata")));
     }
 
     void reportsInvalidPackagesAndContinuesDiscovery()
