@@ -915,7 +915,7 @@ private slots:
         const QString filtersPath =
             QDir(package.path()).filePath(QStringLiteral("filters.txt"));
         QVERIFY(writeFile(filtersPath,
-                          "! LightBrowser sample rules\\n||ads.example^\\n"));
+                          "! LightBrowser sample rules\n||ads.example^\n"));
         QJsonObject manifest = baseManifest(QStringLiteral("passive"));
         manifest.insert(QStringLiteral("id"), QStringLiteral("adblock-basic"));
         manifest.insert(QStringLiteral("resources"),
