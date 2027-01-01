@@ -32,16 +32,6 @@ MainWindow::MainWindow(QWidget *parent)
       backButton_(new QToolButton(this)),
       forwardButton_(new QToolButton(this))
 {
-    QSettings settings;
-    if (settings.value(QStringLiteral("ui/language"), QStringLiteral("en")).toString()
-            == QStringLiteral("cs-CZ")
-        && translator_.load(QStringLiteral(":/i18n/lightbrowser_cs_CZ.qm"))) {
-        QCoreApplication::installTranslator(&translator_);
-    } else if (settings.value(QStringLiteral("ui/language")).toString()
-               == QStringLiteral("cs-CZ")) {
-        settings.setValue(QStringLiteral("ui/language"), QStringLiteral("en"));
-        qWarning() << "LightBrowser: Czech translation resource could not be loaded";
-    }
     setWindowTitle("LightBrowser");
     resize(1200, 800);
 
@@ -78,6 +68,21 @@ MainWindow::MainWindow(QWidget *parent)
         }
         ExtensionManagerDialog dialog(*extensionService_, this);
         dialog.exec();
+        refreshLanguageMenu();
+        const QString selectedPackage = QSettings().value(
+            QStringLiteral("ui/languagePackage")).toString();
+        if (!selectedPackage.isEmpty()) {
+            bool stillEnabled = false;
+            for (const ManagedExtensionPackage &entry :
+                 extensionService_->registry().languages().packages()) {
+                if (entry.package.id == selectedPackage && entry.enabled) {
+                    stillEnabled = true;
+                    break;
+                }
+            }
+            if (!stillEnabled)
+                setLanguage(QStringLiteral("en"));
+        }
     });
 
     navigationToolbar_ = addToolBar(QString());
@@ -129,20 +134,17 @@ MainWindow::MainWindow(QWidget *parent)
     connect(closeTabAction_, &QAction::triggered, this, &MainWindow::closeCurrentTab);
 
     languageMenu_ = menuBar()->addMenu(QString());
-    auto *languageGroup = new QActionGroup(this);
-    languageGroup->setExclusive(true);
-    englishAction_ = languageMenu_->addAction(QString());
-    englishAction_->setCheckable(true);
-    languageGroup->addAction(englishAction_);
-    czechAction_ = languageMenu_->addAction(QString());
-    czechAction_->setCheckable(true);
-    languageGroup->addAction(czechAction_);
-    connect(englishAction_, &QAction::triggered, this, [this] {
-        setLanguage(QStringLiteral("en"));
-    });
-    connect(czechAction_, &QAction::triggered, this, [this] {
+    refreshLanguageMenu();
+    const QSettings languageSettings;
+    const QString savedPackage = languageSettings.value(
+        QStringLiteral("ui/languagePackage")).toString();
+    if (!savedPackage.isEmpty()) {
+        setLanguagePackage(savedPackage);
+    } else if (languageSettings.value(QStringLiteral("ui/language"),
+                                      QStringLiteral("en")).toString()
+               == QStringLiteral("cs-CZ")) {
         setLanguage(QStringLiteral("cs-CZ"));
-    });
+    }
 
     retranslateUi();
     addTab();
@@ -150,11 +152,16 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    QCoreApplication::removeTranslator(&externalTranslator_);
     QCoreApplication::removeTranslator(&translator_);
 }
 
 void MainWindow::setLanguage(const QString &locale)
 {
+    QCoreApplication::removeTranslator(&externalTranslator_);
+    QCoreApplication::removeTranslator(&translator_);
+    activeLanguagePackageId_.clear();
+
     if (locale == QStringLiteral("cs-CZ")) {
         if (translator_.isEmpty()
             && !translator_.load(QStringLiteral(":/i18n/lightbrowser_cs_CZ.qm"))) {
@@ -162,13 +169,111 @@ void MainWindow::setLanguage(const QString &locale)
             return;
         }
         QCoreApplication::installTranslator(&translator_);
-    } else {
-        QCoreApplication::removeTranslator(&translator_);
     }
 
     QSettings settings;
     settings.setValue(QStringLiteral("ui/language"), locale);
+    settings.remove(QStringLiteral("ui/languagePackage"));
+    refreshLanguageMenu();
     retranslateUi();
+}
+
+void MainWindow::setLanguagePackage(const QString &packageId)
+{
+    if (!extensionService_)
+        return;
+
+    const ManagedExtensionPackage *selected = nullptr;
+    for (const ManagedExtensionPackage &entry :
+         extensionService_->registry().languages().packages()) {
+        if (entry.package.id == packageId && entry.enabled) {
+            selected = &entry;
+            break;
+        }
+    }
+    if (!selected)
+        return;
+
+    QTranslator candidate;
+    if (!candidate.load(selected->package.catalogue)) {
+        QMessageBox::warning(this, tr("Language"),
+                             tr("The selected language catalogue could not be loaded."));
+        return;
+    }
+
+    QCoreApplication::removeTranslator(&externalTranslator_);
+    QCoreApplication::removeTranslator(&translator_);
+    externalTranslator_ = candidate;
+    QCoreApplication::installTranslator(&externalTranslator_);
+    activeLanguagePackageId_ = packageId;
+
+    QSettings settings;
+    settings.setValue(QStringLiteral("ui/language"), selected->package.locale);
+    settings.setValue(QStringLiteral("ui/languagePackage"), packageId);
+    refreshLanguageMenu();
+    retranslateUi();
+}
+
+void MainWindow::refreshLanguageMenu()
+{
+    if (!languageMenu_)
+        return;
+
+    if (languageGroup_)
+        delete languageGroup_;
+    languageMenu_->clear();
+    languagePackageActions_.clear();
+    languageGroup_ = new QActionGroup(languageMenu_);
+    languageGroup_->setExclusive(true);
+
+    englishAction_ = languageMenu_->addAction(QString());
+    englishAction_->setCheckable(true);
+    languageGroup_->addAction(englishAction_);
+    connect(englishAction_, &QAction::triggered, this, [this] {
+        setLanguage(QStringLiteral("en"));
+    });
+
+    czechAction_ = languageMenu_->addAction(QString());
+    czechAction_->setCheckable(true);
+    languageGroup_->addAction(czechAction_);
+    connect(czechAction_, &QAction::triggered, this, [this] {
+        setLanguage(QStringLiteral("cs-CZ"));
+    });
+
+    if (extensionService_) {
+        const auto &packages = extensionService_->registry().languages().packages();
+        bool hasEnabledPackages = false;
+        for (const ManagedExtensionPackage &entry : packages)
+            hasEnabledPackages = hasEnabledPackages || entry.enabled;
+        if (hasEnabledPackages)
+            languageMenu_->addSeparator();
+
+        for (const ManagedExtensionPackage &entry : packages) {
+            if (!entry.enabled)
+                continue;
+            QAction *action = languageMenu_->addAction(
+                QStringLiteral("%1 (%2)").arg(entry.package.name, entry.package.locale));
+            action->setCheckable(true);
+            languageGroup_->addAction(action);
+            languagePackageActions_.insert(entry.package.id, action);
+            const QString packageId = entry.package.id;
+            connect(action, &QAction::triggered, this, [this, packageId] {
+                setLanguagePackage(packageId);
+            });
+        }
+    }
+
+    const QSettings settings;
+    const QString selectedPackage =
+        settings.value(QStringLiteral("ui/languagePackage")).toString();
+    const QString locale =
+        settings.value(QStringLiteral("ui/language"), QStringLiteral("en")).toString();
+    if (!selectedPackage.isEmpty() && languagePackageActions_.contains(selectedPackage))
+        languagePackageActions_.value(selectedPackage)->setChecked(true);
+    else if (locale == QStringLiteral("cs-CZ"))
+        czechAction_->setChecked(true);
+    else
+        englishAction_->setChecked(true);
 }
 
 void MainWindow::retranslateUi()
