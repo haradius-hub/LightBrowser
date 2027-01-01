@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/core/ExtensionManifestValidator.h"
+#include "../src/core/ExtensionLoader.h"
 
 #include <QDir>
 #include <QJsonArray>
@@ -195,6 +196,63 @@ private slots:
         QVERIFY(!ExtensionManifestValidator::validatePackage(
             package.path(), QStringLiteral("language"), &error));
         QVERIFY(error.contains(QStringLiteral("Duplicate JSON object key")));
+    }
+
+    void discoversValidatedPackagesWithoutExecutingThem()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString languagePath = QDir(root.path()).filePath(QStringLiteral("language/czelang"));
+        const QString activePath = QDir(root.path()).filePath(QStringLiteral("active/adblock"));
+        QVERIFY(QDir().mkpath(languagePath));
+        QVERIFY(QDir().mkpath(activePath));
+        QVERIFY(writeFile(QDir(languagePath).filePath(QStringLiteral("strings.qm")), "catalogue"));
+        QVERIFY(writeFile(QDir(activePath).filePath(QStringLiteral("background.js")),
+                          "throw new Error('must never execute during discovery');"));
+
+        QJsonObject language = baseManifest(QStringLiteral("language"));
+        language.insert(QStringLiteral("id"), QStringLiteral("czelang"));
+        language.insert(QStringLiteral("strings"), QStringLiteral("strings.qm"));
+        QVERIFY(writeManifest(languagePath, language));
+
+        QJsonObject active = baseManifest(QStringLiteral("active"));
+        active.insert(QStringLiteral("id"), QStringLiteral("light-adblock"));
+        active.insert(QStringLiteral("background"), QStringLiteral("background.js"));
+        active.insert(QStringLiteral("permissions"), QJsonArray{QStringLiteral("network-filter")});
+        QVERIFY(writeManifest(activePath, active));
+
+        const ExtensionDiscoveryResult result = ExtensionLoader::discoverPackages(root.path());
+        QCOMPARE(result.packages.size(), 2);
+        QVERIFY(result.errors.isEmpty());
+        QCOMPARE(result.packages.at(0).type, QStringLiteral("language"));
+        QCOMPARE(result.packages.at(1).type, QStringLiteral("active"));
+        QCOMPARE(result.packages.at(1).permissions,
+                 QStringList{QStringLiteral("network-filter")});
+    }
+
+    void reportsInvalidPackagesAndContinuesDiscovery()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString invalidPath = QDir(root.path()).filePath(QStringLiteral("active/bad-package"));
+        const QString validPath = QDir(root.path()).filePath(QStringLiteral("theme/good-theme"));
+        QVERIFY(QDir().mkpath(invalidPath));
+        QVERIFY(QDir().mkpath(validPath));
+        QVERIFY(writeFile(QDir(validPath).filePath(QStringLiteral("colors.json")), "{}"));
+
+        QJsonObject invalid = baseManifest(QStringLiteral("active"));
+        invalid.insert(QStringLiteral("background"), QStringLiteral("../escape.js"));
+        invalid.insert(QStringLiteral("permissions"), QJsonArray{});
+        QVERIFY(writeManifest(invalidPath, invalid));
+
+        QJsonObject valid = baseManifest(QStringLiteral("theme"));
+        valid.insert(QStringLiteral("colors"), QStringLiteral("colors.json"));
+        QVERIFY(writeManifest(validPath, valid));
+
+        const ExtensionDiscoveryResult result = ExtensionLoader::discoverPackages(root.path());
+        QCOMPARE(result.packages.size(), 1);
+        QCOMPARE(result.packages.first().type, QStringLiteral("theme"));
+        QCOMPARE(result.errors.size(), 1);
     }
 
     void rejectsMissingResource()
