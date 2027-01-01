@@ -212,14 +212,14 @@ bool ExtensionManagerService::installPackage(const QString &sourceDirectory,
     const QFileInfo languageMetadataInfo(languageMetadataPath);
     const bool hasManifest = manifestInfo.exists();
     const bool hasLanguageMetadata = languageMetadataInfo.exists();
-    if (hasManifest == hasLanguageMetadata)
-        return failInstall(QStringLiteral("Package must contain exactly one supported metadata file"));
+    if (!hasManifest && !hasLanguageMetadata)
+        return failInstall(QStringLiteral("Package has neither manifest.json nor language metadata.json"));
 
     QString category;
     ExtensionPackageInfo sourcePackage;
     QJsonObject validatedManifest;
     QString validationError;
-    if (hasLanguageMetadata) {
+    if (!hasManifest) {
         category = QStringLiteral("language");
         if (!ExtensionLoader::validateLanguagePackage(sourcePath, &sourcePackage,
                                                        &validationError))
