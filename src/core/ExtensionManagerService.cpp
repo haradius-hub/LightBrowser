@@ -96,7 +96,17 @@ bool ExtensionManagerService::setEnabled(const QString &category,
         return false;
     }
 
+    QList<QPair<QString, bool>> previousStates;
+    for (const ManagedExtensionPackage &entry : manager->packages())
+        previousStates.append(qMakePair(entry.package.id, entry.enabled));
+
     if (!manager->setEnabled(id, enabled, error))
         return false;
-    return manager->saveEnabledState(*settings_, error);
+    if (manager->saveEnabledState(*settings_, error))
+        return true;
+
+    // Keep the live UI state consistent if the settings backend rejects a write.
+    for (const auto &previous : previousStates)
+        manager->setEnabled(previous.first, previous.second);
+    return false;
 }
