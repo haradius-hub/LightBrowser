@@ -7,6 +7,9 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QJsonDocument>
+#include <QFile>
+#include <QRegularExpression>
 #include <QSet>
 
 ExtensionDiscoveryResult ExtensionLoader::discoverPackages(const QString &extensionsRoot)
@@ -50,30 +53,80 @@ ExtensionDiscoveryResult ExtensionLoader::discoverPackages(const QString &extens
                 continue;
             }
 
-            QString validationError;
-            QJsonObject manifest;
-            if (!ExtensionManifestValidator::validatePackage(
-                    entry.filePath(), category, &validationError, &manifest)) {
-                result.errors.append(QStringLiteral("%1: %2")
-                                     .arg(entry.filePath(), validationError));
-                continue;
-            }
             ExtensionPackageInfo package;
-            package.id = manifest.value(QStringLiteral("id")).toString();
-            package.name = manifest.value(QStringLiteral("name")).toString();
-            package.version = manifest.value(QStringLiteral("version")).toString();
             package.type = category;
             package.path = entry.canonicalFilePath();
+
+            if (category == QStringLiteral("language")) {
+                const QString metadataPath =
+                    QDir(entry.canonicalFilePath()).filePath(QStringLiteral("metadata.json"));
+                QFile metadataFile(metadataPath);
+                if (QFileInfo(metadataPath).isSymLink() || !metadataFile.open(QIODevice::ReadOnly)
+                    || metadataFile.size() > 16 * 1024) {
+                    result.errors.append(QStringLiteral("%1: missing, unsafe, or oversized metadata.json")
+                                             .arg(entry.filePath()));
+                    continue;
+                }
+                const QJsonDocument metadataDocument =
+                    QJsonDocument::fromJson(metadataFile.readAll());
+                if (!metadataDocument.isObject()) {
+                    result.errors.append(QStringLiteral("%1: metadata.json is not a JSON object")
+                                             .arg(entry.filePath()));
+                    continue;
+                }
+                const QJsonObject metadata = metadataDocument.object();
+                const QString locale = metadata.value(QStringLiteral("locale")).toString();
+                const QString catalogue = metadata.value(QStringLiteral("catalogue")).toString();
+                const QString localePattern = QStringLiteral("^[a-z]{2,3}(-[A-Z]{2})?$");
+                const QRegularExpression localeRegex(localePattern);
+                const QFileInfo catalogueInfo(QDir(entry.canonicalFilePath()).filePath(catalogue));
+                const QString canonicalCatalogue = catalogueInfo.canonicalFilePath();
+                const QString expectedCatalogue =
+                    QDir::cleanPath(QDir(entry.canonicalFilePath()).filePath(catalogue));
+                const bool safeCatalogueName = !catalogue.isEmpty()
+                    && QFileInfo(catalogue).fileName() == catalogue
+                    && !catalogue.contains(QLatin1Char('/'))
+                    && !catalogue.contains(QLatin1Char('\\'))
+                    && catalogue.endsWith(QStringLiteral(".qm"), Qt::CaseInsensitive);
+                const bool safeCatalogue = safeCatalogueName && !catalogueInfo.isSymLink()
+                    && catalogueInfo.isFile() && !canonicalCatalogue.isEmpty()
+                    && QDir::cleanPath(canonicalCatalogue) == expectedCatalogue;
+                if (metadata.value(QStringLiteral("format_version")).toInt(-1) != 1
+                    || !localeRegex.match(locale).hasMatch()
+                    || metadata.value(QStringLiteral("name")).toString().trimmed().isEmpty()
+                    || metadata.value(QStringLiteral("native_name")).toString().trimmed().isEmpty()
+                    || !safeCatalogue) {
+                    result.errors.append(QStringLiteral("%1: invalid language metadata or catalogue")
+                                             .arg(entry.filePath()));
+                    continue;
+                }
+                package.id = entry.fileName();
+                package.name = metadata.value(QStringLiteral("native_name")).toString();
+                package.version = QStringLiteral("1");
+                package.locale = locale;
+                package.catalogue = canonicalCatalogue;
+            } else {
+                QString validationError;
+                QJsonObject manifest;
+                if (!ExtensionManifestValidator::validatePackage(
+                        entry.filePath(), category, &validationError, &manifest)) {
+                    result.errors.append(QStringLiteral("%1: %2")
+                                         .arg(entry.filePath(), validationError));
+                    continue;
+                }
+                package.id = manifest.value(QStringLiteral("id")).toString();
+                package.name = manifest.value(QStringLiteral("name")).toString();
+                package.version = manifest.value(QStringLiteral("version")).toString();
+                const QJsonArray permissions = manifest.value(QStringLiteral("permissions")).toArray();
+                for (const QJsonValue &permission : permissions)
+                    package.permissions.append(permission.toString());
+            }
 
             if (discoveredIds.contains(package.id)) {
                 result.errors.append(QStringLiteral("Duplicate extension package id: %1").arg(package.id));
                 continue;
             }
             discoveredIds.insert(package.id);
-
-            const QJsonArray permissions = manifest.value(QStringLiteral("permissions")).toArray();
-            for (const QJsonValue &permission : permissions)
-                package.permissions.append(permission.toString());
 
             result.packages.append(package);
         }
