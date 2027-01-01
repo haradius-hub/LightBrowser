@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/core/AdBlockFilterList.h"
+#include "../src/core/AdBlockRequestInterceptor.h"
 #include "../src/core/ExtensionManifestValidator.h"
 #include "../src/core/ExtensionLoader.h"
 #include "../src/core/ExtensionPackageManagers.h"
@@ -907,6 +908,29 @@ private slots:
         QVERIFY(filters.isBlocked(QUrl(QStringLiteral("https://ads.example/"))));
     }
 
+
+    void requestInterceptorHonorsExplicitEnablement()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = QDir(directory.path()).filePath(QStringLiteral("filters.txt"));
+        QVERIFY(writeFile(path, "||ads.example^\\n"));
+
+        AdBlockRequestInterceptor interceptor;
+        QString error;
+        QVERIFY2(interceptor.loadFilterList(path, &error), qPrintable(error));
+        const QUrl blockedUrl(QStringLiteral("https://ads.example/script.js"));
+        const QUrl allowedUrl(QStringLiteral("https://content.example/article"));
+
+        QVERIFY(!interceptor.isEnabled());
+        QVERIFY(!interceptor.shouldBlock(blockedUrl));
+        interceptor.setEnabled(true);
+        QVERIFY(interceptor.isEnabled());
+        QVERIFY(interceptor.shouldBlock(blockedUrl));
+        QVERIFY(!interceptor.shouldBlock(allowedUrl));
+        interceptor.setEnabled(false);
+        QVERIFY(!interceptor.shouldBlock(blockedUrl));
+    }
 
     void validatesPassiveAdBlockPackageAndLoadsItsData()
     {
