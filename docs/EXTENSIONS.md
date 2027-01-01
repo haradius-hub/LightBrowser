@@ -1,107 +1,168 @@
-# Add-on categories: authoring and security
+# Add-on manifest, loading and security
 
-LightBrowser separates add-ons into four top-level categories. The category determines how a package is loaded, what it may contain, and which permissions it can receive.
+LightBrowser separates add-ons into four categories. Every installable package has a common `manifest.json`, but each type has a different type-specific schema and a dedicated manager. A shared manifest does **not** mean shared execution privileges.
 
 ## Directory layout
 
 ```text
 extensions/
 ├── language/
-│   └── <locale>/       # passive translation resources
+│   └── <locale>/
+│       └── manifest.json
 ├── passive/
-│   └── <package>/      # data-only resources, lists and rule sets
+│   └── <package>/
+│       └── manifest.json
 ├── active/
-│   └── <extension>/    # executable JavaScript extensions
+│   └── <extension>/
+│       └── manifest.json
 └── theme/
-    └── <theme>/        # appearance resources and theme metadata
+    └── <theme>/
+        └── manifest.json
 ```
 
-### `extensions/language/<locale>/`
+## Common manifest fields
 
-Translation catalogues and locale metadata loaded by the localization subsystem. Language packs are not functional extensions, do not use the JavaScript extension manifest, and receive no browser or website permissions. The JavaScript extension manager must never scan this directory.
+Every package manifest uses these common fields:
 
-### `extensions/passive/<package>/`
+| Field | Required | Meaning |
+|---|---:|---|
+| `name` | yes | Human-readable package name |
+| `id` | yes | Stable unique identifier; lowercase ASCII letters, digits and hyphens |
+| `version` | yes | Semantic version (SemVer) |
+| `author` | yes | Author or maintainer attribution |
+| `description` | yes | Short plain-text description |
+| `type` | yes | Exactly one of `language`, `passive`, `theme`, `active` |
 
-Data-only packages such as filter lists, domain lists, dictionaries, and other resources consumed by browser features. Passive packages must not contain executable scripts, native binaries, startup hooks, or extension entry points. Their contents and metadata still require validation; data-only does not mean trusted.
+The manifest format itself is versioned with a required `manifest_version` integer. Package-specific resource paths are declared only by the relevant type. The proposed `main` field is **not universal**: language packs, themes and passive data packages do not have an executable entry point. Active extensions declare their entry points in their active-specific fields.
 
-### `extensions/active/<extension>/`
+All paths are relative to the package root. The loader must reject absolute paths, parent traversal (`..`), symlink escapes, missing files, duplicate JSON keys, invalid UTF-8, unknown mandatory fields, unsupported manifest versions, and unreasonable file/package sizes. Resource paths must resolve inside the package root after canonicalization.
 
-Functional JavaScript extensions. These may use the versioned LightBrowser extension API, but only with explicit, narrowly scoped permissions. The manager scans only this category for ordinary executable extensions.
+## Type-specific fields
 
-### `extensions/theme/<theme>/`
+### Language
 
-Appearance packages containing theme metadata, palettes, stylesheets, and image/icon assets. Themes must not be treated as ordinary JavaScript extensions. The initial theme format should be declarative and data-only; no arbitrary script execution or website permissions. Theme assets and CSS must be validated and constrained to the browser UI.
+- `strings`: required relative path to a translation resource file.
+- No scripts, background process, content scripts, website permissions, or browser API access.
 
-## Ad blocker example
-
-The ad-blocking feature is split by responsibility:
-- `extensions/active/adblock/` — optional active integration/module that connects filter data to the browser-core filtering capability.
-- `extensions/passive/adblock/` — filter lists and other data-only rule resources.
-
-The active module must not execute filter-list contents as code. Network filtering must be implemented through a narrow browser-core capability exposed by each rendering adapter. Do not rely solely on cosmetic page scripts, and do not let filter rules disable TLS validation or bypass browser security boundaries. Third-party filter lists need source attribution and licence review.
-
-## Goal
-
-Functional extensions should be straightforward for ordinary developers to write, inspect, package, and share. The same extension package should work with every LightBrowser engine that supports the APIs it requests.
-
-## Initial active-extension authoring format
-
-Use a small folder containing:
-- `manifest.json` — name, version, entry points, minimum LightBrowser extension API version, and requested permissions;
-- `background.js` — optional event-driven background logic;
-- `content.js` — optional page-level script;
-- `popup.html`, `popup.js`, and `popup.css` — optional toolbar popup;
-- `icons/` — optional icons.
-
-The initial API should be intentionally small and documented with copyable examples. Prefer familiar JavaScript and standard web technologies over requiring C++ or a custom build tool. A basic extension should be installable by copying its folder or opening a packaged archive, subject to the same validation and permission prompts as store-installed extensions.
-
-Illustrative manifest (the exact schema is versioned and will be validated by the implementation):
+Example:
 
 ```json
 {
   "manifest_version": 1,
-  "name": "Example helper",
+  "name": "CZE-lang",
+  "id": "czelang",
   "version": "1.0.0",
-  "description": "A small example extension",
-  "permissions": ["activeTab", "storage"],
-  "background": "background.js",
-  "content_scripts": [
-    {
-      "matches": ["https://example.org/*"],
-      "js": ["content.js"]
-    }
-  ],
-  "action": {
-    "popup": "popup.html"
-  }
+  "author": "LightBrowser contributors",
+  "description": "Český překlad uživatelského rozhraní",
+  "type": "language",
+  "strings": "strings.json"
 }
 ```
 
-The public API should be asynchronous and promise-based where practical. It should provide only documented browser capabilities, such as:
-- `browser.tabs` — query the active tab and request navigation;
-- `browser.storage` — extension-owned local settings;
-- `browser.notifications` — notifications after permission;
-- `browser.runtime` — lifecycle and message passing;
-- `browser.action` — toolbar popup and badge.
+The existing Qt Linguist `.ts`/`.qm` design may be used as the actual catalogue format; the manifest's `strings` field must point to the chosen, documented resource format. Do not silently treat arbitrary JSON as a Qt translation catalogue. Locale identity should be declared in the language resource metadata or a documented locale field.
 
-The names above describe the intended API shape, not an already implemented API. Version it, document every method, and provide a small starter template and examples before declaring extension support stable.
+### Passive
 
-## Security model
+- `resources`: required list of data files or resource directories.
+- Data only; no executable code, hooks, scripts, or permissions.
 
-- Functional extensions are disabled by default until the user installs/enables them.
-- Show requested permissions in plain language before first use and whenever they expand.
-- Use least privilege: no broad host access unless explicitly requested.
-- Content scripts run in an isolated world where the engine supports it. Do not expose privileged browser objects to page JavaScript or inject extension code into the page's main world by default.
+Example:
+
+```json
+{
+  "manifest_version": 1,
+  "name": "Example filter data",
+  "id": "example-filter-data",
+  "version": "1.0.0",
+  "author": "Example maintainers",
+  "description": "Data-only filtering resources",
+  "type": "passive",
+  "resources": ["filters.txt"]
+}
+```
+
+### Theme
+
+- `colors`: required relative path to a palette definition.
+- `icons`: optional relative path to a directory of theme icons.
+- Optional declarative stylesheet/resource fields may be added by a later schema revision.
+- No arbitrary scripts, website permissions, or access to extension APIs. Styles must be scoped to browser UI and validated.
+
+Example:
+
+```json
+{
+  "manifest_version": 1,
+  "name": "Dark Minimal",
+  "id": "dark-minimal",
+  "version": "1.0.0",
+  "author": "Example author",
+  "description": "Tmavé minimalistické téma",
+  "type": "theme",
+  "colors": "colors.json",
+  "icons": "icons/"
+}
+```
+
+### Active
+
+Active extensions may declare executable entry points and request narrowly scoped permissions. The exact API and supported permission set are versioned separately from the manifest format.
+
+- `background`: optional event-driven background script.
+- `content_scripts`: optional page scripts with explicit match patterns.
+- `action`: optional toolbar action/popup.
+- `permissions`: optional list of recognized permission identifiers.
+- `config`: optional path to a declarative configuration schema/defaults file.
+
+Example:
+
+```json
+{
+  "manifest_version": 1,
+  "name": "Light AdBlock",
+  "id": "light-adblock",
+  "version": "1.0.0",
+  "author": "LightBrowser contributors",
+  "description": "Základní blokování reklam a sledovacích skriptů",
+  "type": "active",
+  "background": "background.js",
+  "permissions": ["network-filter"],
+  "config": "adblock-config.json"
+}
+```
+
+AdBlock filter lists remain data-only packages under `extensions/passive/adblock/`; the active component consumes validated rules through a narrow browser-core network-filter capability. Filter contents are never executed as code.
+
+## ExtensionLoader and managers
+
+The planned `ExtensionLoader` is a discovery and validation/dispatch component, not a universal code executor:
+
+1. Discover package directories only in the four configured category roots.
+2. Parse and validate `manifest.json` against the schema for its declared `type`.
+3. Verify that the declared type matches the directory category. A mismatch is rejected, not silently moved or reinterpreted.
+4. Validate IDs, versions, required fields, paths, package size, and referenced resources.
+5. Dispatch to exactly one manager:
+   - `LanguageManager`
+   - `PassivePackageManager`
+   - `ThemeManager`
+   - `ActiveExtensionManager`
+6. The active manager checks API version, engine capabilities, signatures/provenance where applicable, and user-approved permissions before enabling code.
+
+Only `ActiveExtensionManager` may execute extension JavaScript. Language, passive, and theme packages are treated as data. The managers must not follow symlinks outside the package root.
+
+Installation by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves their permissions. For downloaded packages, verify signed catalogue metadata and package hashes before installation. Provide clear errors and never silently grant new permissions after an update.
+
+## Security model for active extensions
+
+- Use least privilege and explain permissions in plain language.
+- Content scripts run in an isolated world where supported; never expose privileged objects to page JavaScript by default.
 - Keep extension storage separate from website storage and from other extensions.
-- Do not allow arbitrary native C++ plugins as ordinary extensions. Native modules would run with application-level privileges and are a separate, advanced, explicitly trusted integration mechanism if ever added.
-- Validate manifests, paths, package sizes, signatures (for signed catalogue packages), and API versions. Prevent path traversal and executable payloads disguised as data.
-- Extensions must not be able to disable TLS checks, alter browser security policy, or access passwords/cookies unless a narrowly scoped, explicit permission is designed and approved.
+- Do not allow arbitrary native C++ plugins as ordinary extensions.
+- Do not allow extensions to disable TLS checks or alter browser security policy.
 - Provide per-extension disable, remove, permission review, and diagnostic logging.
 - A crash or failure in an extension must not take down the browser core.
-- Never execute content from `language/`, `passive/`, or `theme/` as extension code.
+- Unknown permissions are rejected; they are never treated as harmless or silently ignored.
 
 ## Engine neutrality
 
-The extension host talks to the browser core, never to a renderer-specific API. Each engine adapter advertises capabilities. The extension manager checks requested permissions and required capabilities before enabling an extension. Unsupported APIs must fail explicitly and safely.
-
-A later compatibility layer may implement a subset of WebExtensions, but broad Chrome/Firefox WebExtensions compatibility is not a v1 promise.
+The extension host talks to the browser core, never directly to renderer-specific APIs. Each engine adapter advertises capabilities. Unsupported APIs fail explicitly and safely. Broad Chrome/Firefox WebExtensions compatibility is not a v1 promise.
