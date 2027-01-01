@@ -395,6 +395,94 @@ private slots:
         QVERIFY(manager.packages().at(1).enabled);
     }
 
+    void persistsActivationStateAcrossManagerInstances()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString settingsPath = QDir(directory.path()).filePath(QStringLiteral("settings.ini"));
+
+        ActiveExtensionManager first;
+        ExtensionPackageInfo one;
+        one.id = QStringLiteral("one");
+        one.type = QStringLiteral("active");
+        ExtensionPackageInfo two;
+        two.id = QStringLiteral("two");
+        two.type = QStringLiteral("active");
+        QString error;
+        QVERIFY(first.addPackage(one, &error));
+        QVERIFY(first.addPackage(two, &error));
+        QVERIFY(first.setEnabled(QStringLiteral("one"), true, &error));
+        QVERIFY(first.setEnabled(QStringLiteral("two"), true, &error));
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            QVERIFY(first.saveEnabledState(settings, &error));
+        }
+
+        ActiveExtensionManager restored;
+        QVERIFY(restored.addPackage(one, &error));
+        QVERIFY(restored.addPackage(two, &error));
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            QVERIFY(restored.loadEnabledState(settings, &error));
+        }
+        QVERIFY(restored.packages().at(0).enabled);
+        QVERIFY(restored.packages().at(1).enabled);
+        QVERIFY(!restored.packages().at(0).executionEnabled);
+        QVERIFY(!restored.packages().at(1).executionEnabled);
+    }
+
+    void persistedThemeAndLanguageRemainExclusive()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString settingsPath = QDir(directory.path()).filePath(QStringLiteral("settings.ini"));
+        QString error;
+
+        ThemeManager themes;
+        ExtensionPackageInfo light;
+        light.id = QStringLiteral("light");
+        light.type = QStringLiteral("theme");
+        ExtensionPackageInfo dark;
+        dark.id = QStringLiteral("dark");
+        dark.type = QStringLiteral("theme");
+        QVERIFY(themes.addPackage(light, &error));
+        QVERIFY(themes.addPackage(dark, &error));
+        QVERIFY(themes.setEnabled(QStringLiteral("dark"), true, &error));
+
+        LanguageManager languages;
+        ExtensionPackageInfo cs;
+        cs.id = QStringLiteral("cs");
+        cs.type = QStringLiteral("language");
+        ExtensionPackageInfo en;
+        en.id = QStringLiteral("en");
+        en.type = QStringLiteral("language");
+        QVERIFY(languages.addPackage(cs, &error));
+        QVERIFY(languages.addPackage(en, &error));
+        QVERIFY(languages.setEnabled(QStringLiteral("en"), true, &error));
+
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            QVERIFY(themes.saveEnabledState(settings, &error));
+            QVERIFY(languages.saveEnabledState(settings, &error));
+        }
+
+        ThemeManager restoredThemes;
+        QVERIFY(restoredThemes.addPackage(light, &error));
+        QVERIFY(restoredThemes.addPackage(dark, &error));
+        LanguageManager restoredLanguages;
+        QVERIFY(restoredLanguages.addPackage(cs, &error));
+        QVERIFY(restoredLanguages.addPackage(en, &error));
+        {
+            QSettings settings(settingsPath, QSettings::IniFormat);
+            QVERIFY(restoredThemes.loadEnabledState(settings, &error));
+            QVERIFY(restoredLanguages.loadEnabledState(settings, &error));
+        }
+        QVERIFY(!restoredThemes.packages().at(0).enabled);
+        QVERIFY(restoredThemes.packages().at(1).enabled);
+        QVERIFY(!restoredLanguages.packages().at(0).enabled);
+        QVERIFY(restoredLanguages.packages().at(1).enabled);
+    }
+
     void rejectsWrongManagerCategoryAndDuplicateIds()
     {
         LanguageManager manager;
