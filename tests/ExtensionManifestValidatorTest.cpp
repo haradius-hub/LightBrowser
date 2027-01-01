@@ -161,7 +161,38 @@ private slots:
     }
 
     void returnsTheExactManifestObjectThatWasValidated()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "catalogue"));
+        QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("name"), QStringLiteral("Čeština"));
+        manifest.insert(QStringLiteral("description"), QStringLiteral("Verified metadata"));
+        QVERIFY(writeManifest(package.path(), manifest));
 
+        QString error;
+        QJsonObject validatedManifest;
+        QVERIFY2(ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error, &validatedManifest), qPrintable(error));
+        QCOMPARE(validatedManifest.value(QStringLiteral("name")).toString(), QStringLiteral("Čeština"));
+        QCOMPARE(validatedManifest.value(QStringLiteral("description")).toString(),
+                 QStringLiteral("Verified metadata"));
+        QCOMPARE(validatedManifest.value(QStringLiteral("type")).toString(), QStringLiteral("language"));
+    }
+
+    void acceptsValidUtf8CzechMetadata()
+    {
+        QTemporaryDir package;
+        QVERIFY(package.isValid());
+        QVERIFY(writeFile(QDir(package.path()).filePath(QStringLiteral("strings.qm")), "catalogue"));
+        QJsonObject manifest = baseManifest(QStringLiteral("language"));
+        manifest.insert(QStringLiteral("name"), QStringLiteral("Čeština – český překlad"));
+        QVERIFY(writeManifest(package.path(), manifest));
+
+        QString error;
+        QVERIFY2(ExtensionManifestValidator::validatePackage(
+            package.path(), QStringLiteral("language"), &error), qPrintable(error));
+    }
 
     void rejectsMalformedUtf8Sequences()
     {
