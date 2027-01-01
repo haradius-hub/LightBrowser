@@ -22,7 +22,7 @@ bool ExtensionManagerService::initialize()
         return true;
 
     QFileInfo rootInfo(extensionsRoot_);
-    if (rootInfo.exists() && rootInfo.isSymLink()) {
+    if (rootInfo.isSymLink()) {
         errors_.append(QStringLiteral("Extensions directory must not be a symbolic link"));
         return false;
     }
