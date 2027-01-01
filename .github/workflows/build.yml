@@ -64,7 +64,7 @@ jobs:
           version: '6.8.3'
           arch: 'win64_msvc2022_64'
           modules: 'qtwebengine qtwebchannel qtpositioning'
-          archives: 'qttools'
+          archives: 'qtbase qttools'
           cache: true
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
