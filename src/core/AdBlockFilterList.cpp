@@ -96,9 +96,19 @@ bool AdBlockFilterList::load(const QString &filePath, QString *error)
                 && address != QStringLiteral("::")
                 && address != QStringLiteral("::1"))
                 return fail(QStringLiteral("Invalid hosts-file address on line %1").arg(lineNumber));
-            domain = fields.at(1);
-            if (domain.startsWith(QLatin1Char('#')))
-                continue;
+            // Hosts files may map several aliases on one line. A trailing
+            // comment is ignored, but every hostname before it is validated.
+            for (qsizetype i = 1; i < fields.size(); ++i) {
+                if (fields.at(i).startsWith(QLatin1Char('#')))
+                    break;
+                const QString normalized = normalizedDomain(fields.at(i));
+                if (!isValidDomain(normalized))
+                    return fail(QStringLiteral("Invalid domain on filter line %1").arg(lineNumber));
+                parsed.insert(normalized);
+                if (parsed.size() > MaxFilterLines)
+                    return fail(QStringLiteral("Filter list exceeds the rule-count limit"));
+            }
+            continue;
         }
 
         const QString normalized = normalizedDomain(domain);
