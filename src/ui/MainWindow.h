@@ -47,7 +47,7 @@ private:
     std::vector<std::unique_ptr<AbstractWebView>> views_;
     std::unique_ptr<ExtensionManagerService> extensionService_;
     QTranslator translator_;
-    QTranslator externalTranslator_;
+    std::unique_ptr<QTranslator> externalTranslator_;
     QActionGroup *languageGroup_ = nullptr;
     QHash<QString, QAction *> languagePackageActions_;
     QString activeLanguagePackageId_;
