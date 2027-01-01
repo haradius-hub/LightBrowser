@@ -16,8 +16,8 @@
 - [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.
 - [x] Define third-party license inventory and binary-release compliance gate.
 - [ ] Verify clean builds on Debian, Linux Mint, LMDE, and Windows on the current source revision.
-- [ ] Add automated application/unit tests.
-- [ ] Implement ExtensionLoader and strict per-type manifest validation.
+- [ ] Complete and verify automated application/unit tests (initial Qt Test/CTest cases for the manifest validator have been added; CI execution is still pending).
+- [ ] Implement ExtensionLoader and complete strict per-type manifest validation (the first C++ validator exists; duplicate-key/UTF-8 hardening and broader schema coverage remain).
 - [ ] Implement separate LanguageManager, PassivePackageManager, ThemeManager, and ActiveExtensionManager dispatch.
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Implement robust tab lifecycle and session handling.
