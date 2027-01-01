@@ -38,7 +38,7 @@
 - [x] Add safe local package removal for disabled packages, including path containment checks and activation-state cleanup.
 - [ ] Add signed package catalogue, online discovery, verified updates, and rollback.
 - [x] Apply built-in English/Czech language changes to the running browser UI without restart.
-- [ ] Expose separately installed third-party language packs in the language selector and load their validated catalogues.
+- [x] Expose enabled third-party language packs in the language selector, load only their validated `.qm` catalogues on explicit selection, and persist the selected package.
 - [ ] Apply selected theme changes to the running browser UI.
 - [ ] Design and implement the optional Light AI assistant as a separately switchable active extension with explicit page-context consent and local/remote provider support.
 - [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
