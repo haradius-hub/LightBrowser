@@ -51,6 +51,44 @@ bool ExtensionPackageManager::setEnabled(const QString &id, bool enabled,
     return false;
 }
 
+bool ExtensionPackageManager::loadEnabledState(QSettings &settings, QString *error)
+{
+    settings.beginGroup(QStringLiteral("extensions/%1").arg(category()));
+    for (const ManagedExtensionPackage &entry : m_packages) {
+        const bool enabled = settings.value(entry.package.id, false).toBool();
+        QString localError;
+        if (!setEnabled(entry.package.id, enabled, &localError)) {
+            settings.endGroup();
+            if (error)
+                *error = localError;
+            return false;
+        }
+    }
+    settings.endGroup();
+    if (error)
+        error->clear();
+    return true;
+}
+
+bool ExtensionPackageManager::saveEnabledState(QSettings &settings, QString *error) const
+{
+    settings.beginGroup(QStringLiteral("extensions/%1").arg(category()));
+    settings.remove(QString());
+    for (const ManagedExtensionPackage &entry : m_packages)
+        settings.setValue(entry.package.id, entry.enabled);
+    settings.endGroup();
+    settings.sync();
+
+    if (settings.status() != QSettings::NoError) {
+        if (error)
+            *error = QStringLiteral("Could not persist package activation state");
+        return false;
+    }
+    if (error)
+        error->clear();
+    return true;
+}
+
 bool ExtensionPackageManager::contains(const QString &id) const
 {
     for (const ManagedExtensionPackage &entry : m_packages) {
