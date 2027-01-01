@@ -626,6 +626,46 @@ private slots:
         QCOMPARE(service.registry().passivePackages().packages().size(), 1);
     }
 
+#ifdef Q_OS_UNIX
+    void installerRejectsUnreferencedSymbolicLinks()
+    {
+        QTemporaryDir extensionsRoot;
+        QTemporaryDir source;
+        QTemporaryDir settings;
+        QVERIFY(extensionsRoot.isValid());
+        QVERIFY(source.isValid());
+        QVERIFY(settings.isValid());
+
+        const QString sourcePath = QDir(source.path()).filePath(QStringLiteral("unsafe-data"));
+        QVERIFY(QDir().mkpath(sourcePath));
+        const QString resourcePath =
+            QDir(sourcePath).filePath(QStringLiteral("filters.txt"));
+        QVERIFY(writeFile(resourcePath, "||ads.example^"));
+        const QString linkPath =
+            QDir(sourcePath).filePath(QStringLiteral("unexpected-link"));
+        QVERIFY(QFile::link(resourcePath, linkPath));
+        QVERIFY(QFileInfo(linkPath).isSymLink());
+
+        QJsonObject manifest = baseManifest(QStringLiteral("passive"));
+        manifest.insert(QStringLiteral("id"), QStringLiteral("unsafe-data"));
+        manifest.insert(QStringLiteral("resources"),
+                         QJsonArray{QStringLiteral("filters.txt")});
+        QVERIFY(writeManifest(sourcePath, manifest));
+
+        ExtensionManagerService service(
+            extensionsRoot.path(),
+            QDir(settings.path()).filePath(QStringLiteral("settings.ini")));
+        QVERIFY(service.initialize());
+
+        QString error;
+        QVERIFY(!service.installPackage(sourcePath, &error));
+        QVERIFY(error.contains(QStringLiteral("symbolic link")));
+        QVERIFY(service.registry().passivePackages().packages().isEmpty());
+        QVERIFY(!QFileInfo(QDir(extensionsRoot.path()).filePath(
+                               QStringLiteral("passive/unsafe-data"))).exists());
+    }
+#endif
+
     void rejectsOversizedManifest()
     {
         QTemporaryDir package;
