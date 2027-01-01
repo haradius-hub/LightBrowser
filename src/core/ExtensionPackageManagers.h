@@ -10,6 +10,9 @@
 struct ManagedExtensionPackage
 {
     ExtensionPackageInfo package;
+    // User-selected state. For active extensions this is only an activation
+    // request; it never authorizes JavaScript execution by itself.
+    bool enabled = false;
     bool executionEnabled = false;
 };
 
@@ -20,11 +23,12 @@ public:
     virtual QString category() const = 0;
 
     bool addPackage(const ExtensionPackageInfo &package, QString *error = nullptr);
+    bool setEnabled(const QString &id, bool enabled, QString *error = nullptr);
     const QList<ManagedExtensionPackage> &packages() const { return m_packages; }
     bool contains(const QString &id) const;
 
 protected:
-    virtual bool initialEnabledState() const { return false; }
+    virtual bool exclusiveSelection() const { return false; }
 
 private:
     QList<ManagedExtensionPackage> m_packages;
@@ -34,6 +38,8 @@ class LanguageManager final : public ExtensionPackageManager
 {
 public:
     QString category() const override { return QStringLiteral("language"); }
+protected:
+    bool exclusiveSelection() const override { return true; }
 };
 
 class PassivePackageManager final : public ExtensionPackageManager
@@ -46,14 +52,16 @@ class ThemeManager final : public ExtensionPackageManager
 {
 public:
     QString category() const override { return QStringLiteral("theme"); }
+protected:
+    bool exclusiveSelection() const override { return true; }
 };
 
 class ActiveExtensionManager final : public ExtensionPackageManager
 {
 public:
     QString category() const override { return QStringLiteral("active"); }
-    // Active extensions are always discovered disabled. Permission approval and
-    // a sandboxed runtime are prerequisites for any future activation API.
+    // User activation is a request only. Permission approval and a sandboxed
+    // runtime are prerequisites for setting executionEnabled in a future host.
 };
 
 struct ExtensionManagerDispatchResult
@@ -71,6 +79,11 @@ public:
     const PassivePackageManager &passivePackages() const { return m_passive; }
     const ThemeManager &themes() const { return m_themes; }
     const ActiveExtensionManager &activeExtensions() const { return m_active; }
+
+    LanguageManager &languages() { return m_languages; }
+    PassivePackageManager &passivePackages() { return m_passive; }
+    ThemeManager &themes() { return m_themes; }
+    ActiveExtensionManager &activeExtensions() { return m_active; }
 
 private:
     LanguageManager m_languages;
