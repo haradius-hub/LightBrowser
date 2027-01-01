@@ -25,6 +25,7 @@ public:
 
     bool addPackage(const ExtensionPackageInfo &package, QString *error = nullptr);
     bool setEnabled(const QString &id, bool enabled, QString *error = nullptr);
+    bool removePackage(const QString &id, QString *error = nullptr);
     bool loadEnabledState(QSettings &settings, QString *error = nullptr);
     bool saveEnabledState(QSettings &settings, QString *error = nullptr) const;
     const QList<ManagedExtensionPackage> &packages() const { return m_packages; }
