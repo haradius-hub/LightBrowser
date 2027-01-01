@@ -4,6 +4,11 @@ Notable user-facing changes are recorded here. Entries describe committed change
 
 ## Unreleased
 
+- Hardened add-on manifest validation with strict UTF-8 checks, duplicate-key rejection, and safer resource-path validation.
+- Added non-executing discovery and dedicated managers for language, passive-data, active-extension, and theme packages.
+- Added per-user extension discovery and persistent activation settings; active-extension activation still cannot execute JavaScript.
+- Added the first Extensions menu and category-aware manager dialog, including an action to open the per-user package directory.
+
 - Documented the engine-neutral rendering architecture and long-term engine-selection goal.
 - Defined the initial lightweight JavaScript extension model and security boundaries.
 - Added planned directory slots for WebKit and Gecko adapters.
