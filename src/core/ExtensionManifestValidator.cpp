@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSet>
 #include <QStringDecoder>
 
 namespace
@@ -72,6 +73,166 @@ bool safeResourcePath(const QString &rootPath, const QString &relativePath,
     return true;
 }
 
+class DuplicateKeyScanner
+{
+public:
+    explicit DuplicateKeyScanner(const QByteArray &json) : m_json(json) {}
+
+    bool hasDuplicates(QString *error)
+    {
+        m_position = 0;
+        skipWhitespace();
+        if (!parseValue(0, error))
+            return false;
+        skipWhitespace();
+        return m_position == m_json.size()
+            || fail(error, QStringLiteral("Unexpected trailing JSON data"));
+    }
+
+private:
+    bool fail(QString *error, const QString &message)
+    {
+        if (error)
+            *error = message;
+        return false;
+    }
+
+    void skipWhitespace()
+    {
+        while (m_position < m_json.size()) {
+            const char ch = m_json.at(m_position);
+            if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r')
+                break;
+            ++m_position;
+        }
+    }
+
+    bool parseString(QString *decoded, QString *error)
+    {
+        if (m_position >= m_json.size() || m_json.at(m_position) != '"')
+            return fail(error, QStringLiteral("Expected JSON string"));
+
+        const qsizetype start = m_position++;
+        while (m_position < m_json.size()) {
+            const char ch = m_json.at(m_position++);
+            if (ch == '"') {
+                const QByteArray token = m_json.mid(start, m_position - start);
+                const QJsonDocument wrapper = QJsonDocument::fromJson(
+                    QByteArray("[") + token + QByteArray("]"));
+                if (!wrapper.isArray() || wrapper.array().size() != 1
+                    || !wrapper.array().at(0).isString()) {
+                    return fail(error, QStringLiteral("Invalid JSON string token"));
+                }
+                if (decoded)
+                    *decoded = wrapper.array().at(0).toString();
+                return true;
+            }
+            if (ch == '\\') {
+                if (m_position >= m_json.size())
+                    return fail(error, QStringLiteral("Incomplete JSON escape"));
+                ++m_position;
+            } else if (static_cast<unsigned char>(ch) < 0x20) {
+                return fail(error, QStringLiteral("Control character in JSON string"));
+            }
+        }
+        return fail(error, QStringLiteral("Unterminated JSON string"));
+    }
+
+    bool parseObject(int depth, QString *error)
+    {
+        ++m_position;
+        skipWhitespace();
+        if (m_position < m_json.size() && m_json.at(m_position) == '}') {
+            ++m_position;
+            return true;
+        }
+
+        QSet<QString> keys;
+        while (m_position < m_json.size()) {
+            QString key;
+            if (!parseString(&key, error))
+                return false;
+            if (keys.contains(key))
+                return fail(error, QStringLiteral("Duplicate JSON object key: %1").arg(key));
+            keys.insert(key);
+
+            skipWhitespace();
+            if (m_position >= m_json.size() || m_json.at(m_position) != ':')
+                return fail(error, QStringLiteral("Expected ':' after JSON object key"));
+            ++m_position;
+            if (!parseValue(depth + 1, error))
+                return false;
+            skipWhitespace();
+
+            if (m_position < m_json.size() && m_json.at(m_position) == '}') {
+                ++m_position;
+                return true;
+            }
+            if (m_position >= m_json.size() || m_json.at(m_position) != ',')
+                return fail(error, QStringLiteral("Expected ',' or '}' in JSON object"));
+            ++m_position;
+            skipWhitespace();
+        }
+        return fail(error, QStringLiteral("Unterminated JSON object"));
+    }
+
+    bool parseArray(int depth, QString *error)
+    {
+        ++m_position;
+        skipWhitespace();
+        if (m_position < m_json.size() && m_json.at(m_position) == ']') {
+            ++m_position;
+            return true;
+        }
+
+        while (m_position < m_json.size()) {
+            if (!parseValue(depth + 1, error))
+                return false;
+            skipWhitespace();
+            if (m_position < m_json.size() && m_json.at(m_position) == ']') {
+                ++m_position;
+                return true;
+            }
+            if (m_position >= m_json.size() || m_json.at(m_position) != ',')
+                return fail(error, QStringLiteral("Expected ',' or ']' in JSON array"));
+            ++m_position;
+            skipWhitespace();
+        }
+        return fail(error, QStringLiteral("Unterminated JSON array"));
+    }
+
+    bool parseValue(int depth, QString *error)
+    {
+        if (depth > 128)
+            return fail(error, QStringLiteral("JSON nesting exceeds 128 levels"));
+        skipWhitespace();
+        if (m_position >= m_json.size())
+            return fail(error, QStringLiteral("Unexpected end of JSON"));
+
+        const char ch = m_json.at(m_position);
+        if (ch == '{')
+            return parseObject(depth, error);
+        if (ch == '[')
+            return parseArray(depth, error);
+        if (ch == '"')
+            return parseString(nullptr, error);
+
+        // Qt's parser has already validated primitive syntax.
+        while (m_position < m_json.size()) {
+            const char current = m_json.at(m_position);
+            if (current == ',' || current == ']' || current == '}'
+                || current == ' ' || current == '\t'
+                || current == '\n' || current == '\r')
+                break;
+            ++m_position;
+        }
+        return true;
+    }
+
+    const QByteArray &m_json;
+    qsizetype m_position = 0;
+};
+
 bool validateResourceList(const QJsonValue &value, const QString &root,
                           QString *error)
 {
@@ -126,6 +287,11 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject())
         return fail(error, QStringLiteral("Invalid JSON manifest: %1").arg(parseError.errorString()));
+
+    QString duplicateKeyError;
+    DuplicateKeyScanner duplicateKeyScanner(data);
+    if (!duplicateKeyScanner.hasDuplicates(&duplicateKeyError))
+        return fail(error, duplicateKeyError);
 
     const QJsonObject object = document.object();
     if (object.value(QStringLiteral("manifest_version")).toInt(-1) != 1)
