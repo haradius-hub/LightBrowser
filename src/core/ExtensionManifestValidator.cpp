@@ -315,6 +315,8 @@ bool ExtensionManifestValidator::validatePackage(const QString &packageRoot,
 
     const QFileInfo rootInfo(packageRoot);
     const QString root = rootInfo.canonicalFilePath();
+    if (rootInfo.isSymLink())
+        return fail(error, QStringLiteral("Package directory must not be a symbolic link"));
     if (root.isEmpty() || !rootInfo.isDir())
         return fail(error, QStringLiteral("Package directory does not exist"));
 
