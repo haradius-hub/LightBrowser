@@ -918,7 +918,7 @@ private slots:
 
         AdBlockRequestInterceptor interceptor;
         QString error;
-        QVERIFY2(interceptor.loadFilterList(path, &error), qPrintable(error));
+        QVERIFY2(interceptor.loadFilterLists(QStringList{path}, &error), qPrintable(error));
         const QUrl blockedUrl(QStringLiteral("https://ads.example/script.js"));
         const QUrl allowedUrl(QStringLiteral("https://content.example/article"));
 
@@ -930,6 +930,29 @@ private slots:
         QVERIFY(!interceptor.shouldBlock(allowedUrl));
         interceptor.setEnabled(false);
         QVERIFY(!interceptor.shouldBlock(blockedUrl));
+    }
+
+    void requestInterceptorLoadsMultipleListsAtomically()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString firstPath = QDir(directory.path()).filePath(QStringLiteral("first.txt"));
+        const QString secondPath = QDir(directory.path()).filePath(QStringLiteral("second.txt"));
+        const QString invalidPath = QDir(directory.path()).filePath(QStringLiteral("invalid.txt"));
+        QVERIFY(writeFile(firstPath, "||ads-one.example^\\n"));
+        QVERIFY(writeFile(secondPath, "||ads-two.example^\\n"));
+        QVERIFY(writeFile(invalidPath, "||unsupported/path^\\n"));
+
+        AdBlockRequestInterceptor interceptor;
+        QString error;
+        QVERIFY2(interceptor.loadFilterLists(QStringList{firstPath, secondPath}, &error),
+                 qPrintable(error));
+        interceptor.setEnabled(true);
+        QVERIFY(interceptor.shouldBlock(QUrl(QStringLiteral("https://ads-one.example/"))));
+        QVERIFY(interceptor.shouldBlock(QUrl(QStringLiteral("https://ads-two.example/"))));
+        QVERIFY(!interceptor.loadFilterLists(QStringList{invalidPath}, &error));
+        QVERIFY(interceptor.shouldBlock(QUrl(QStringLiteral("https://ads-one.example/"))));
+        QVERIFY(interceptor.shouldBlock(QUrl(QStringLiteral("https://ads-two.example/"))));
     }
 
     void validatesPassiveAdBlockPackageAndLoadsItsData()
