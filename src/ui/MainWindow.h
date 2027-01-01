@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../core/AbstractWebView.h"
+#include "../core/ExtensionManagerService.h"
 
 #include <QMainWindow>
 #include <memory>
@@ -33,4 +34,5 @@ private:
     QToolButton *backButton_;
     QToolButton *forwardButton_;
     std::vector<std::unique_ptr<AbstractWebView>> views_;
+    std::unique_ptr<ExtensionManagerService> extensionService_;
 };
