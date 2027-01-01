@@ -7,7 +7,8 @@
 - [x] Add an initial tabbed Qt WebEngine window.
 - [x] Document the engine-neutral architecture and the long-term engine-selection goal.
 - [x] Define the initial functional extension authoring and security direction.
-- [x] Define the separation between passive language packs and functional extensions.
+- [x] Define four separate add-on categories: language, passive, active, and theme.
+- [x] Define the separation between passive language packs, data-only packages, active JavaScript extensions, and declarative themes.
 - [x] Add GitHub Actions CI for Debian, Linux Mint, LMDE, and Windows build targets.
 - [x] Add an automated SPDX/GPL source-header check to CI.
 - [x] Define GPL-3.0-or-later project licensing policy and add the complete GPL-3.0 text.
@@ -17,9 +18,11 @@
 - [ ] Expand the rendering contract with engine identity, capabilities, permissions, downloads, profiles, and lifecycle handling.
 - [ ] Implement robust tab lifecycle and session handling.
 - [ ] Add persistent settings via QSettings.
-- [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack. Language packs are passive resources under `extensions/language/`, not JavaScript extensions.
-- [ ] Design and implement a properly scoped basic ad blocker.
-- [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must not scan or load language-pack directories.
+- [ ] Implement the localization subsystem and Czech (`cs-CZ`) language pack under `extensions/language/`.
+- [ ] Implement passive package validation and data loading under `extensions/passive/`.
+- [ ] Design and implement a properly scoped basic ad blocker: active integration under `extensions/active/adblock/`, filter data under `extensions/passive/adblock/`.
+- [ ] Implement the first versioned JavaScript extension API and minimal functional extension manager; it must scan only `extensions/active/`.
+- [ ] Define and implement the declarative theme format and theme manager under `extensions/theme/`.
 - [ ] Establish repeatable memory, startup-time, and idle-CPU benchmarks against Falkon.
 - [ ] Evaluate memory use and safe tab-suspension behavior.
 - [ ] Complete version-specific Qt/Qt WebEngine and transitive dependency audit for each OS/package.
@@ -41,7 +44,7 @@
 - [ ] Add signed engine catalogue metadata, package hash/signature verification, safe installation, rollback, and update checks.
 - [ ] Allow users to select the default engine and use other installed engines where supported.
 - [ ] Publish the exact engine/platform support matrix and engine-specific limitations.
-- [ ] Add themes, RSS/reader features, and profile management.
+- [ ] Expand themes, RSS/reader features, and profile management.
 
 Later ideas include device synchronization and broader WebExtensions compatibility. They are not commitments for the first release.
 
