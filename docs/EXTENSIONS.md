@@ -6,45 +6,33 @@ LightBrowser separates add-ons into four categories. Every installable package h
 
 ```text
 extensions/
-├── language/
-│   └── <locale>/
-│       └── manifest.json
-├── passive/
-│   └── <package>/
-│       └── manifest.json
-├── active/
-│   └── <extension>/
-│       └── manifest.json
-└── theme/
-    └── <theme>/
-        └── manifest.json
+├── language/<locale>/manifest.json
+├── passive/<package>/manifest.json
+├── active/<extension>/manifest.json
+└── theme/<theme>/manifest.json
 ```
 
 ## Common manifest fields
 
-Every package manifest uses these common fields:
+Every package manifest requires:
 
-| Field | Required | Meaning |
-|---|---:|---|
-| `name` | yes | Human-readable package name |
-| `id` | yes | Stable unique identifier; lowercase ASCII letters, digits and hyphens |
-| `version` | yes | Semantic version (SemVer) |
-| `author` | yes | Author or maintainer attribution |
-| `description` | yes | Short plain-text description |
-| `type` | yes | Exactly one of `language`, `passive`, `theme`, `active` |
+| Field | Meaning |
+|---|---|
+| `manifest_version` | Integer version of the manifest schema |
+| `name` | Human-readable package name |
+| `id` | Stable unique ID: lowercase ASCII letters, digits and hyphens |
+| `version` | Semantic version (SemVer) |
+| `author` | Author or maintainer attribution |
+| `description` | Short plain-text description |
+| `type` | Exactly `language`, `passive`, `theme`, or `active` |
 
-The manifest format itself is versioned with a required `manifest_version` integer. Package-specific resource paths are declared only by the relevant type. The proposed `main` field is **not universal**: language packs, themes and passive data packages do not have an executable entry point. Active extensions declare their entry points in their active-specific fields.
+The proposed `main` field is not universal: passive packages, language packs and themes have no executable entry point. Active extensions declare their entry points in active-specific fields. All resource paths are relative to the package root.
 
-All paths are relative to the package root. The loader must reject absolute paths, parent traversal (`..`), symlink escapes, missing files, duplicate JSON keys, invalid UTF-8, unknown mandatory fields, unsupported manifest versions, and unreasonable file/package sizes. Resource paths must resolve inside the package root after canonicalization.
-
-## Type-specific fields
+## Type-specific fields and examples
 
 ### Language
 
-- `strings`: required relative path to a translation resource file.
-- No scripts, background process, content scripts, website permissions, or browser API access.
-
-Example:
+Required: `strings`, a relative path to the translation resource file. No scripts, background process, content scripts, website permissions, or browser API access.
 
 ```json
 {
@@ -59,14 +47,11 @@ Example:
 }
 ```
 
-The existing Qt Linguist `.ts`/`.qm` design may be used as the actual catalogue format; the manifest's `strings` field must point to the chosen, documented resource format. Do not silently treat arbitrary JSON as a Qt translation catalogue. Locale identity should be declared in the language resource metadata or a documented locale field.
+The existing Qt Linguist `.ts`/`.qm` design may be used as the actual catalogue format; the `strings` field must point to the documented format. Do not silently treat arbitrary JSON as a Qt translation catalogue. Locale identity must be declared in a documented field or resource metadata.
 
 ### Passive
 
-- `resources`: required list of data files or resource directories.
-- Data only; no executable code, hooks, scripts, or permissions.
-
-Example:
+Required: `resources`, a list of data files/directories. Data only; no executable code, hooks, scripts, or permissions.
 
 ```json
 {
@@ -83,12 +68,7 @@ Example:
 
 ### Theme
 
-- `colors`: required relative path to a palette definition.
-- `icons`: optional relative path to a directory of theme icons.
-- Optional declarative stylesheet/resource fields may be added by a later schema revision.
-- No arbitrary scripts, website permissions, or access to extension APIs. Styles must be scoped to browser UI and validated.
-
-Example:
+Required: `colors`, a relative path to a palette definition. Optional: `icons`, a relative path to an icon directory. Future schema revisions may add declarative stylesheet/resource fields. No arbitrary scripts, website permissions, or extension API access. Styles are scoped to browser UI.
 
 ```json
 {
@@ -106,15 +86,7 @@ Example:
 
 ### Active
 
-Active extensions may declare executable entry points and request narrowly scoped permissions. The exact API and supported permission set are versioned separately from the manifest format.
-
-- `background`: optional event-driven background script.
-- `content_scripts`: optional page scripts with explicit match patterns.
-- `action`: optional toolbar action/popup.
-- `permissions`: optional list of recognized permission identifiers.
-- `config`: optional path to a declarative configuration schema/defaults file.
-
-Example:
+Active extensions may declare executable entry points and request narrowly scoped permissions. The exact API and permission set are versioned separately.
 
 ```json
 {
@@ -135,33 +107,28 @@ AdBlock filter lists remain data-only packages under `extensions/passive/adblock
 
 ## ExtensionLoader and managers
 
-The planned `ExtensionLoader` is a discovery and validation/dispatch component, not a universal code executor:
+The planned `ExtensionLoader` is a discovery, validation and dispatch component, not a universal code executor:
 
 1. Discover package directories only in the four configured category roots.
 2. Parse and validate `manifest.json` against the schema for its declared `type`.
-3. Verify that the declared type matches the directory category. A mismatch is rejected, not silently moved or reinterpreted.
-4. Validate IDs, versions, required fields, paths, package size, and referenced resources.
-5. Dispatch to exactly one manager:
-   - `LanguageManager`
-   - `PassivePackageManager`
-   - `ThemeManager`
-   - `ActiveExtensionManager`
-6. The active manager checks API version, engine capabilities, signatures/provenance where applicable, and user-approved permissions before enabling code.
+3. Verify that the declared type matches its directory category. A mismatch is rejected, not silently moved or reinterpreted.
+4. Validate IDs, versions, required fields, paths, package size and referenced resources.
+5. Dispatch to exactly one manager: `LanguageManager`, `PassivePackageManager`, `ThemeManager`, or `ActiveExtensionManager`.
+6. Only the active manager may execute extension JavaScript. It checks API version, engine capabilities, package provenance/signatures and user-approved permissions before enabling code.
 
-Only `ActiveExtensionManager` may execute extension JavaScript. Language, passive, and theme packages are treated as data. The managers must not follow symlinks outside the package root.
+Reject absolute paths, parent traversal (`..`), symlink escapes, missing files, duplicate JSON keys, invalid UTF-8, unsupported manifest versions and unreasonable package sizes. Canonicalized resource paths must remain inside the package root.
 
-Installation by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves their permissions. For downloaded packages, verify signed catalogue metadata and package hashes before installation. Provide clear errors and never silently grant new permissions after an update.
+Installing by copying a folder is a convenience, not a trust decision. Newly discovered active extensions remain disabled until the user reviews and approves permissions. Unknown permissions are rejected, never silently ignored. Downloaded packages require signed catalogue metadata and verified hashes before installation. Updates must not silently grant new permissions.
 
-## Security model for active extensions
+## Active extension security
 
 - Use least privilege and explain permissions in plain language.
 - Content scripts run in an isolated world where supported; never expose privileged objects to page JavaScript by default.
 - Keep extension storage separate from website storage and from other extensions.
 - Do not allow arbitrary native C++ plugins as ordinary extensions.
 - Do not allow extensions to disable TLS checks or alter browser security policy.
-- Provide per-extension disable, remove, permission review, and diagnostic logging.
+- Provide per-extension disable, remove, permission review and diagnostic logging.
 - A crash or failure in an extension must not take down the browser core.
-- Unknown permissions are rejected; they are never treated as harmless or silently ignored.
 
 ## Engine neutrality
 
